@@ -41,6 +41,13 @@ def test_heldout_set_regression(heldout_set):
     ("residential sqm in Bishan", {"op": "total_area", "planning_area": "BISHAN", "land_use": ["RESIDENTIAL"]}),
     ("top 3 largest parks in Bishan",
      {"op": "list", "planning_area": "BISHAN", "land_use": ["PARK"], "sort": "area_desc", "limit": 3}),
+    ("residential parcels in Bishan with GPR no more than 2",
+     {"op": "list", "planning_area": "BISHAN", "land_use": ["RESIDENTIAL"], "gpr": {"cmp": "<=", "value": 2.0}}),
+    ("hotels in Bayfront subzone near Bayfront MRT",
+     {"op": "list", "subzone": "BAYFRONT SUBZONE", "land_use": ["HOTEL"],
+      "near": {"station": "BAYFRONT", "radius_m": 400.0}}),
+    ("parcels and their GPR within 800 m of Bishan MRT",
+     {"op": "list", "near": {"station": "BISHAN", "radius_m": 800.0}}),
 ])
 def test_specific_parses(q, expect):
     assert parse(q) == expect
@@ -54,4 +61,20 @@ def test_specific_parses(q, expect):
     "how many people live in Bishan",
 ])
 def test_refusals(q):
+    assert parse(q)["op"] == "refuse"
+
+
+@pytest.mark.parametrize("q", [
+    "residential parcels in Bishan with GPR not more than 2",
+    "parcels in Bishan with GPR no higher than 2",
+    "parcels in Bishan with GPR between 2 and 3",
+    "parcels in Bishan with GPR over 3 and under 5",
+    "parcels in Bishan with GPR 3 or more",
+    "parcels in Bishan with GPR of 3 or less",
+    "parcels in Bishan with more than 3 GPR",
+    "non-residential land in Bishan",
+    "which parcels in Bishan are larger than 1 ha?",
+    "land within 0 m of Bishan MRT",
+])
+def test_conditions_it_cannot_read_are_refused_not_dropped_or_inverted(q):
     assert parse(q)["op"] == "refuse"

@@ -6,6 +6,7 @@ Placeholders:
   {{file.json:dotted.key|ha}}     square metres shown as hectares with two decimals
   {{failures:file.json}}          markdown table of the failure cases in that results file
   {{mutants:file.json}}           markdown table of the mutants in that results file
+  {{same_query:file.json}}        answerable questions whose parsed query equals the key's query
 
 python scripts/build_readme.py           write README.md
 python scripts/build_readme.py --check   exit 1 if README.md is stale
@@ -60,6 +61,14 @@ def mutants_table(name):
     return "\n".join(out)
 
 
+def same_query(name):
+    """Stricter than execution accuracy: the query itself, not only its result, matches the key."""
+    def norm(q):
+        return {**q, "land_use": sorted(q["land_use"])} if "land_use" in q else q
+    rows = [o for o in _results(name)["outcomes"] if not o["refuse"]]
+    return f"{sum(norm(o['parsed']) == norm(o['gold']) for o in rows)}/{len(rows)}"
+
+
 def render(template):
     def sub(m):
         spec = m.group(1).strip()
@@ -67,6 +76,8 @@ def render(template):
             return failures_table(spec.split(":", 1)[1])
         if spec.startswith("mutants:"):
             return mutants_table(spec.split(":", 1)[1])
+        if spec.startswith("same_query:"):
+            return same_query(spec.split(":", 1)[1])
         path, _, kind = spec.partition("|")
         name, key = path.split(":", 1)
         return fmt(_get(_results(name), key), kind)

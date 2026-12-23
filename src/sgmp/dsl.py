@@ -93,7 +93,7 @@ def validate(q):
         if st not in sts:
             raise QueryError(f"station not in extract: {st}")
         try:
-            r = float(n.get("radius_m") or DEFAULT_RADIUS)
+            r = float(DEFAULT_RADIUS if n.get("radius_m") is None else n["radius_m"])
         except (TypeError, ValueError):
             raise QueryError("radius_m must be a number")
         if not MIN_RADIUS <= r <= MAX_RADIUS:
@@ -153,7 +153,8 @@ def to_sql(q):
     if q["op"] == "breakdown":
         sql += "\nGROUP BY lu_desc ORDER BY area_m2 DESC"
     elif q["op"] == "list":
-        order = {"area_desc": "area_m2 DESC", "gpr_desc": "gpr_numeric DESC"}.get(q.get("sort"), "objectid")
+        order = {"area_desc": "area_m2 DESC, objectid",
+                 "gpr_desc": "gpr_numeric DESC NULLS LAST, objectid"}.get(q.get("sort"), "objectid")
         sql += f"\nORDER BY {order}"
         if "limit" in q:
             sql += f"\nLIMIT {q['limit']}"

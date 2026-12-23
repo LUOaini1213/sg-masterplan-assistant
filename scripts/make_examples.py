@@ -20,23 +20,27 @@ QUESTIONS = [
 ]
 
 
+def row(q, res):
+    r = {"question": q, "query": res.query, "answer": summary_line(res),
+         "n_parcels": int(len(res.parcels)) if res.parcels is not None else 0}
+    if res.query["op"] == "total_area":
+        r["area_m2"] = round(res.value, 1)
+    if res.query["op"] == "breakdown":
+        r["top_land_use"] = res.table.iloc[0]["LU_DESC"]
+        r["top_land_use_ha"] = round(float(res.table.iloc[0]["area_ha"]), 2)
+        r["total_ha"] = round(float(res.table["area_ha"].sum()), 2)
+    if res.query["op"] == "list" and len(res.table):
+        r["total_area_m2"] = round(float(res.table["AREA_M2"].sum()), 1)
+    return r
+
+
 def main():
     out = []
     for i, q in enumerate(QUESTIONS, 1):
         res, name = ask(q)
         write_outputs(q, res, ROOT / "docs" / "examples" / str(i), name)
-        row = {"question": q, "query": res.query, "answer": summary_line(res),
-               "n_parcels": int(len(res.parcels)) if res.parcels is not None else 0}
-        if res.query["op"] == "total_area":
-            row["area_m2"] = round(res.value, 1)
-        if res.query["op"] == "breakdown":
-            row["top_land_use"] = res.table.iloc[0]["LU_DESC"]
-            row["top_land_use_ha"] = round(float(res.table.iloc[0]["area_ha"]), 2)
-            row["total_ha"] = round(float(res.table["area_ha"].sum()), 2)
-        if res.query["op"] == "list" and len(res.table):
-            row["total_area_m2"] = round(float(res.table["AREA_M2"].sum()), 1)
-        out.append(row)
-        print(q, "->", row["answer"])
+        out.append(row(q, res))
+        print(q, "->", out[-1]["answer"])
     (ROOT / "results" / "examples.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 
 

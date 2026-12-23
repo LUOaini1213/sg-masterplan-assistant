@@ -29,6 +29,19 @@ GPR_CMPS = [
     ("equal to", "="), ("exactly", "="), ("=", "="), ("of", "="),
 ]
 NUM = r"(\d+(?:\.\d+)?)"
+# a number after "GPR" that is really a radius or a row limit ("GPR within 800 m")
+NOT_A_GPR = r"(?![\d.]*\d|\s*(?:km|kilo\w*|m|met\w*|largest|biggest)\b)"
+CMP_WORDS = (r"(?:at least|at most|over|above|under|below|exceeding|"
+             r"(?:more|less|greater|higher|lower|larger|bigger|smaller) than|[<>]=?)")
+# Filters the query language cannot express, or that this parser would read the wrong way
+# round. Refused, so that a stated condition is never dropped or inverted without a word.
+UNREADABLE = [
+    (r"\b(not|non|except|excluding|other than)\b", "negated conditions are not supported"),
+    (r"\bno (?!less than\b|more than\b)(\w+ than|above|below|over|under)\b",
+     "negated conditions are not supported"),
+    (CMP_WORDS + r"\s*" + NUM + r"\s*(ha|hectares?|sqm|m2|square met\w*)\b",
+     "filtering by parcel size is not supported"),
+]
 
 
 def refuse(reason):
@@ -54,6 +67,9 @@ def parse(question):
     for p in OUT_OF_SCOPE:
         if re.search(p, t):
             return refuse("out of scope: only Master Plan 2025 zoning, GPR and parcel area are available")
+    for p, why in UNREADABLE:
+        if re.search(p, t):
+            return refuse(why)
     pas, szs, sts = names()
     q = {}
     # station: a known name followed by "mrt" or "station"
@@ -67,7 +83,8 @@ def parse(question):
     elif re.search(r"\b(mrt|station)\b", t):
         return refuse("that MRT station is not in this extract (stations in "
                       "BISHAN and DOWNTOWN CORE only)")
-    sz = _find_name(t, szs, after=r"\s+subzone")
+    sz = _find_name(t, szs, after=r"\s+subzone") or \
+        _find_name(t, {s for s in szs if s.endswith(" SUBZONE")})
     pa = _find_name(t, pas)
     bare = None if st else _find_name(t, szs)
     if not sz and pa and bare and len(bare) > len(pa) and pa.lower() in bare.lower():
@@ -92,13 +109,18 @@ def parse(question):
     if lus:
         q["land_use"] = sorted(lus)
     # GPR threshold
-    m = re.search(r"\b(gpr|plot ratio)\b(.{0,40}?)" + NUM, t)
+    m = re.search(r"\b(gpr|plot ratio)\b(.{0,40}?)" + NUM + NOT_A_GPR, t)
     if m:
         seg = m.group(2)
         for phrase, cmp in GPR_CMPS:
             if phrase in seg:
                 q["gpr"] = {"cmp": cmp, "value": float(m.group(3))}
                 break
+        if "gpr" not in q or re.match(r"\s*(and|to|or)\s+(" + CMP_WORDS + r"|\d|more\b|less\b)",
+                                      t[m.end():]):
+            return refuse("GPR condition not understood: give one threshold, e.g. 'GPR above 3'")
+    elif re.search(NUM + r"\s+(gpr|plot ratio)\b", t):
+        return refuse("GPR condition not understood: give one threshold, e.g. 'GPR above 3'")
     # operation
     units = r"\b(sqm|m2|square met\w*|ha|hectares?)\b"
     if re.search(r"\b(breakdown|mix|composition|split|by land use|by zoning)\b", t):

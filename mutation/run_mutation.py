@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COPY = ["src", "tests", "eval", "data", "scripts", "results", "docs", ".github",
-        "pyproject.toml", "LICENSE", "README.md"]
+        "pyproject.toml", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"]
 
 MUTANTS = [
     # (id, file, original, mutated, what it simulates)
