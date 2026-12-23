@@ -7,203 +7,203 @@
   {
    "id": "M01",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.72s",
+   "detail": "1 failed, 31 passed in 2.68s",
    "file": "src/sgmp/engine.py",
    "description": "GPR > becomes >="
   },
   {
    "id": "M02",
    "status": "killed",
-   "detail": "1 failed, 32 passed in 2.73s",
+   "detail": "1 failed, 32 passed in 2.74s",
    "file": "src/sgmp/engine.py",
    "description": "GPR < becomes <="
   },
   {
    "id": "M03",
    "status": "survived",
-   "detail": "105 passed in 6.19s",
+   "detail": "121 passed in 6.12s",
    "file": "src/sgmp/engine.py",
    "description": "non-numeric GPR not excluded (equivalent mutant)"
   },
   {
    "id": "M04",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.70s",
+   "detail": "1 failed, 31 passed in 2.53s",
    "file": "src/sgmp/engine.py",
    "description": "near-station area not clipped to buffer"
   },
   {
    "id": "M05",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.90s",
+   "detail": "1 failed, 31 passed in 2.60s",
    "file": "src/sgmp/engine.py",
    "description": "touching parcels dropped"
   },
   {
    "id": "M06",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.63s",
+   "detail": "1 failed, 31 passed in 2.50s",
    "file": "src/sgmp/engine.py",
    "description": "subzone filter ignored"
   },
   {
    "id": "M07",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.59s",
+   "detail": "1 failed, 31 passed in 2.30s",
    "file": "src/sgmp/engine.py",
    "description": "largest-first sort reversed"
   },
   {
    "id": "M08",
    "status": "killed",
-   "detail": "1 failed, 35 passed in 3.28s",
+   "detail": "1 failed, 35 passed in 2.76s",
    "file": "src/sgmp/engine.py",
    "description": "coverage warning suppressed"
   },
   {
    "id": "M09",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.67s",
+   "detail": "1 failed, 31 passed in 2.31s",
    "file": "src/sgmp/engine.py",
    "description": "total area uses mean"
   },
   {
    "id": "M10",
    "status": "killed",
-   "detail": "1 failed, 17 passed in 2.55s",
+   "detail": "1 failed, 17 passed in 2.07s",
    "file": "src/sgmp/dsl.py",
    "description": "radius upper bound dropped"
   },
   {
    "id": "M11",
    "status": "killed",
-   "detail": "1 failed, 7 passed in 2.47s",
+   "detail": "1 failed, 7 passed in 2.08s",
    "file": "src/sgmp/dsl.py",
    "description": "unknown keys accepted"
   },
   {
    "id": "M12",
    "status": "killed",
-   "detail": "1 failed, 10 passed in 2.35s",
+   "detail": "1 failed, 10 passed in 2.05s",
    "file": "src/sgmp/dsl.py",
    "description": "unknown land-use codes accepted"
   },
   {
    "id": "M13",
    "status": "killed",
-   "detail": "1 failed, 21 passed in 2.50s",
+   "detail": "1 failed, 21 passed in 2.09s",
    "file": "src/sgmp/dsl.py",
    "description": "spatial scope not required"
   },
   {
    "id": "M14",
    "status": "killed",
-   "detail": "1 failed, 27 passed in 2.44s",
+   "detail": "1 failed, 27 passed in 2.08s",
    "file": "src/sgmp/dsl.py",
    "description": "default walking radius changed"
   },
   {
    "id": "M15",
    "status": "killed",
-   "detail": "1 failed, 40 passed in 3.58s",
+   "detail": "1 failed, 40 passed in 3.03s",
    "file": "src/sgmp/parser_rules.py",
    "description": "'at least' parsed as '='"
   },
   {
    "id": "M16",
    "status": "killed",
-   "detail": "1 failed, 40 passed in 3.32s",
+   "detail": "1 failed, 40 passed in 3.02s",
    "file": "src/sgmp/parser_rules.py",
    "description": "'above' parsed as >="
   },
   {
    "id": "M17",
    "status": "killed",
-   "detail": "1 failed, 40 passed in 3.45s",
+   "detail": "1 failed, 40 passed in 3.03s",
    "file": "src/sgmp/parser_rules.py",
    "description": "km not converted to metres"
   },
   {
    "id": "M18",
    "status": "killed",
-   "detail": "1 failed, 40 passed in 3.36s",
+   "detail": "1 failed, 40 passed in 3.04s",
    "file": "src/sgmp/parser_rules.py",
    "description": "SQL verbs not refused"
   },
   {
    "id": "M19",
    "status": "killed",
-   "detail": "1 failed, 40 passed in 3.41s",
+   "detail": "1 failed, 40 passed in 3.03s",
    "file": "src/sgmp/parser_rules.py",
    "description": "price questions not refused"
   },
   {
    "id": "M20",
    "status": "killed",
-   "detail": "1 failed, 41 passed in 3.48s",
+   "detail": "1 failed, 41 passed in 3.18s",
    "file": "src/sgmp/parser_rules.py",
    "description": "subzone named like its planning area misread"
   },
   {
    "id": "M21",
    "status": "killed",
-   "detail": "1 failed, 43 passed in 3.76s",
+   "detail": "1 failed, 43 passed in 3.21s",
    "file": "src/sgmp/vocab.py",
    "description": "'business' drops business park"
   },
   {
    "id": "M22",
    "status": "killed",
-   "detail": "1 failed, 41 passed in 3.59s",
+   "detail": "1 failed, 41 passed in 3.18s",
    "file": "src/sgmp/vocab.py",
    "description": "'green' drops open space"
   },
   {
    "id": "M23",
    "status": "killed",
-   "detail": "1 failed, 101 passed in 6.12s",
+   "detail": "1 failed, 117 passed in 5.85s",
    "file": "src/sgmp/scoring.py",
    "description": "area tolerance too loose"
   },
   {
    "id": "M24",
    "status": "killed",
-   "detail": "1 failed, 90 passed in 4.71s",
+   "detail": "1 failed, 106 passed in 4.28s",
    "file": "src/sgmp/scoring.py",
    "description": "list order ignored"
   },
   {
    "id": "M25",
    "status": "killed",
-   "detail": "1 failed, 82 passed in 4.22s",
+   "detail": "1 failed, 98 passed in 3.72s",
    "file": "src/sgmp/render.py",
    "description": "query not shown to planner"
   },
   {
    "id": "M26",
    "status": "killed",
-   "detail": "1 failed, 82 passed in 4.11s",
+   "detail": "1 failed, 98 passed in 3.69s",
    "file": "src/sgmp/render.py",
    "description": "data vintage hidden"
   },
   {
    "id": "M27",
    "status": "killed",
-   "detail": "1 failed, 86 passed in 4.19s",
+   "detail": "1 failed, 102 passed in 3.73s",
    "file": "src/sgmp/parser_llm.py",
    "description": "LLM output bypasses validator"
   },
   {
    "id": "M28",
    "status": "killed",
-   "detail": "1 failed, 31 passed in 2.51s",
+   "detail": "1 failed, 31 passed in 2.26s",
    "file": "src/sgmp/data.py",
    "description": "envelope-control parcels given GPR 0"
   },
   {
    "id": "M29",
    "status": "killed",
-   "detail": "1 failed, 78 passed in 3.75s",
+   "detail": "1 failed, 94 passed in 3.24s",
    "file": "scripts/build_readme.py",
    "description": "percent not scaled"
   }

@@ -48,6 +48,17 @@ def test_heldout_set_regression(heldout_set):
       "near": {"station": "BAYFRONT", "radius_m": 400.0}}),
     ("parcels and their GPR within 800 m of Bishan MRT",
      {"op": "list", "near": {"station": "BISHAN", "radius_m": 800.0}}),
+    # the digit in "Business 1" is not a row limit or a GPR, and "top 5" is not a GPR
+    ("list business 1 parcels in Bishan", {"op": "list", "planning_area": "BISHAN", "land_use": ["BUSINESS 1"]}),
+    ("what is the GPR of B1 sites in Bishan", {"op": "list", "planning_area": "BISHAN", "land_use": ["BUSINESS 1"]}),
+    ("highest GPR parcels in Bishan, top 5",
+     {"op": "list", "planning_area": "BISHAN", "sort": "gpr_desc", "limit": 5}),
+    # "road" in a station name is not the ROAD code
+    ("hotels near Prince Edward Road MRT",
+     {"op": "list", "land_use": ["HOTEL"], "near": {"station": "PRINCE EDWARD ROAD", "radius_m": 400.0}}),
+    ("parks in Bishan near Marymount MRT",
+     {"op": "list", "planning_area": "BISHAN", "land_use": ["PARK"],
+      "near": {"station": "MARYMOUNT", "radius_m": 400.0}}),
 ])
 def test_specific_parses(q, expect):
     assert parse(q) == expect
@@ -75,6 +86,17 @@ def test_refusals(q):
     "non-residential land in Bishan",
     "which parcels in Bishan are larger than 1 ha?",
     "land within 0 m of Bishan MRT",
+    "land beyond 400 m of Bishan MRT",
+    "residential parcels in Bishan without GPR above 3",
+    "parcels in Bishan with GPR above 3 but below 5",
+    "parcels in Bishan with a maximum GPR of 3",
+    "parcels in Bishan above 5,000 sqm",
+    "parcels in Bishan of 1 ha or larger",
+    "smallest parks in Bishan",
+    "white sites in Bishan and Downtown Core",
+    "parks in Cecil and Bayfront subzones",
+    "hotels near Bugis MRT and Bayfront MRT",
+    "residential land in Bishan and Toa Payoh",
 ])
 def test_conditions_it_cannot_read_are_refused_not_dropped_or_inverted(q):
     assert parse(q)["op"] == "refuse"

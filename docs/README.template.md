@@ -9,9 +9,8 @@ check it.
 
 - **Found:** on a held-out set of {{eval_heldout_rules_first_run.json:n_answerable}} answerable questions, the rule-based
   parser got {{eval_heldout_rules_first_run.json:n_correct}} right on its first, blind run ({{eval_heldout_rules_first_run.json:execution_accuracy|pct}}); a small local LLM also got
-  {{eval_heldout_llm.json:n_correct}} ({{eval_heldout_llm.json:execution_accuracy|pct}}). On my own {{eval_main_llm.json:n_answerable}} questions the LLM got {{eval_main_llm.json:n_correct}} ({{eval_main_llm.json:execution_accuracy|pct}}). The rules now
-  pass every question in both sets, but I fixed them after seeing the held-out failures and wrote
-  the other set myself.
+  {{eval_heldout_llm.json:n_correct}} ({{eval_heldout_llm.json:execution_accuracy|pct}}). On the project's own {{eval_main_llm.json:n_answerable}} questions the LLM got {{eval_main_llm.json:n_correct}} ({{eval_main_llm.json:execution_accuracy|pct}}). The rules now
+  pass every question in both sets, but they were fixed after the held-out failures were seen.
 - **Limits:** two planning areas (Bishan and Downtown Core); small question sets; words outside the
   fixed vocabulary can be ignored, so read the printed query; no test with planners yet.
 
@@ -79,15 +78,18 @@ Two question sets:
 
 - **Main set** (`eval/questions.jsonl`): {{eval_main_rules.json:n_answerable}} answerable
   questions and {{eval_main_rules.json:n_refusal_items}} that must be refused (out of scope,
-  unsafe, places not in the extract, radius too large). I wrote these myself and committed
-  them before the parser existed, but I then wrote the parser, so the baseline's score on
-  this set is optimistic.
+  unsafe, places not in the extract, radius too large). They were committed before the parser
+  existed, but the parser was then written with them known, so the baseline's score on this set
+  is optimistic.
 - **Held-out set** (`eval/heldout_questions.jsonl`): {{eval_heldout_rules.json:n_answerable}}
   answerable + {{eval_heldout_rules.json:n_refusal_items}} refusal questions written by a
   separate model session that was told not to read the parser or the main set. The
   first-run row is the honest one: I fixed the parser after seeing those failures, so
   the after-fix row is no longer blind. The parser version behind the first runs was not
   committed, so those rows cannot be regenerated; the tests re-score their stored queries.
+  The answer keys of this set use the word meanings in `src/sgmp/vocab.py` (for example the two
+  codes for "mixed use"), which was already committed, so the set tests phrasing and not
+  whether those meanings are the right ones.
 
 | Parser | Set | Execution accuracy | Correct | Same query as key | False refusals | Refusal rate | Median s / question |
 |---|---|---|---|---|---|---|---|
@@ -198,8 +200,9 @@ site review or a briefing.
   undercount, with a warning.
 - The rule-based parser is a fixed vocabulary of regular expressions; phrasing outside it
   is refused or misread. A land-use word it does not know is ignored ("casino sites in
-  Bishan" lists every parcel in Bishan). Common wordings of negations, GPR ranges and
-  parcel-size filters are refused. The blind held-out first run above is the best estimate of how it
+  Bishan" lists every parcel in Bishan). Common wordings of negations, GPR ranges,
+  parcel-size filters and two places in one question are refused; a rarer wording can still be
+  dropped, so check the printed query. The blind held-out first run above is the best estimate of how it
   does on new phrasing, and that set is small.
 - The LLM figures come from one small local model on one machine; the two runs differ by one
   question on the main set.
