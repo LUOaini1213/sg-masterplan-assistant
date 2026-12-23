@@ -6,10 +6,14 @@ each full download is in `data/extract/MANIFEST.json`.
 
 | Layer | data.gov.sg dataset ID | Publisher | Last updated (per data.gov.sg) | Used for |
 |---|---|---|---|---|
-| Master Plan 2025 Land Use Layer | `d_a8c3546b26712e35021f3a681d0353ae` | URA | 2026-03-27 | parcels, LU_DESC, GPR |
-| Master Plan 2025 Planning Area Boundary (No Sea) | `d_2cc750190544007400b2cfd5d7f53209` | URA | 2026-02-27 | planning areas |
-| Master Plan 2019 Subzone Boundary (No Sea) (GEOJSON) | `d_8594ae9ff96d0c708bc2af633048edfb` | URA | 2025-12-03 | subzones |
+| Master Plan 2025 Land Use Layer | `d_a8c3546b26712e35021f3a681d0353ae` | URA | 2026-03-25 | parcels, LU_DESC, GPR |
+| Master Plan 2025 Planning Area Boundary (No Sea) | `d_2cc750190544007400b2cfd5d7f53209` | URA | 2025-12-29 | planning areas |
+| Master Plan 2019 Subzone Boundary (No Sea) (GEOJSON) | `d_8594ae9ff96d0c708bc2af633048edfb` | URA | 2021-09-10 | subzones |
 | LTA MRT Station Exit (GEOJSON) | `d_b39d3a0871985372d7e1637193335da5` | LTA | 2026-10-18 | station points |
+
+The first three dates were corrected on 2026-12-23 from `lastUpdatedAt` in the metadata API. The
+MRT exit layer has been updated since the download (2026-12-16 on that check), so its row still
+shows the date noted at download.
 
 Dataset pages: `https://data.gov.sg/datasets/<id>/view`.
 Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/metadata`.

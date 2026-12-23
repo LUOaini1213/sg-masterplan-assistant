@@ -37,7 +37,7 @@ def test_every_placeholder_resolves_to_a_results_file():
     specs = build_readme.PLACEHOLDER.findall(tpl)
     assert specs
     for s in specs:
-        name = s.split(":", 1)[1] if s.startswith(("failures:", "mutants:")) else s.split(":", 1)[0]
+        name = s.split(":", 1)[1] if s.startswith(("failures:", "mutants:", "same_query:")) else s.split(":", 1)[0]
         assert (ROOT / "results" / name.split("|")[0]).exists(), s
 
 

@@ -20,6 +20,7 @@ OK = {"op": "list", "planning_area": "BISHAN"}
     {"op": "list", "near": {"station": "ORCHARD", "radius_m": 400}},
     {"op": "list", "near": {"station": "BISHAN", "radius_m": 5000}},
     {"op": "list", "near": {"station": "BISHAN", "radius_m": 10}},
+    {"op": "list", "near": {"station": "BISHAN", "radius_m": 0}},
     {"op": "list", "near": {"station": "BISHAN", "radius_m": 400, "x": 1}},
     {"op": "list", "land_use": ["WHITE"]},
     {"op": "count", "planning_area": "BISHAN", "sort": "area_desc"},
@@ -64,3 +65,6 @@ def test_sql_rendering_shows_every_filter():
     near = to_sql(validate({"op": "total_area", "near": {"station": "BISHAN", "radius_m": 400}}))
     assert "ST_Intersection" in near and "400 m around BISHAN" in near
     assert "GROUP BY lu_desc" in to_sql(validate({"op": "breakdown", "planning_area": "BISHAN"}))
+    # PostGIS puts NULLs first on DESC; the engine puts non-numeric GPR last, ties by OBJECTID
+    g = to_sql(validate({"op": "list", "planning_area": "BISHAN", "sort": "gpr_desc"}))
+    assert "ORDER BY gpr_numeric DESC NULLS LAST, objectid" in g
