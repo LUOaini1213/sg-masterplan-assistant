@@ -13,6 +13,33 @@ jobs:
       - name: Install pinned dependencies
         run: pip install -r requirements.txt
       - name: Tests (offline, no LLM)
-        run: python -m pytest -q
+        run: python -m pytest -q tests
+      - name: Tests on the whole island
+        run: python -m pytest -q tests_island
       - name: README is generated from results/
         run: python scripts/build_readme.py --check
+
+  # The SQL that the tool shows, run in PostGIS as it is. Image pinned by digest (PostgreSQL 16, PostGIS 3.6).
+  postgis:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt "psycopg[binary]==3.3.11"
+      - name: Load the parcels, run every query, compare with the tool
+        run: python scripts/check_sql.py postgis postgresql://postgres:postgres@localhost:5432/postgres

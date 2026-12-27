@@ -5,12 +5,14 @@ python eval/run_eval.py llm --model qwen3.5:4b      (needs a local Ollama server
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+os.environ.setdefault("SGMP_DATA", "extract")  # these questions are about the two-area extract
 sys.path.insert(0, str(ROOT / "eval"))
 
 from sgmp import parser_rules  # noqa: E402

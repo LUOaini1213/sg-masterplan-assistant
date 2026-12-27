@@ -1,9 +1,11 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ.setdefault("SGMP_DATA", "extract")  # these tests are about the two-area extract; tests_island has the rest
 
 
 def _load(qfile, efile):

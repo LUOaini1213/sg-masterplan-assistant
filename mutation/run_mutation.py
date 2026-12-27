@@ -7,14 +7,16 @@ one location, so a typo in this list cannot silently test nothing.
 """
 import argparse
 import json
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COPY = ["src", "tests", "eval", "data", "scripts", "results", "docs", ".github",
+COPY = ["src", "tests", "tests_island", "eval", "data", "scripts", "results", "docs", ".github",
         "pyproject.toml", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"]
 
 MUTANTS = [
@@ -26,7 +28,7 @@ MUTANTS = [
     ("M03", "src/sgmp/engine.py", "m &= g.notna() & ", "m &= ", "non-numeric GPR not excluded (equivalent mutant)"),
     ("M04", "src/sgmp/engine.py", 'sel["geometry"] = sel.geometry.intersection(buf)', "pass",
      "near-station area not clipped to buffer"),
-    ("M05", "src/sgmp/engine.py", "sel = sel[sel.intersects(buf)].copy()", "sel = sel[sel.within(buf)].copy()",
+    ("M05", "src/sgmp/engine.py", 'predicate="intersects"', 'predicate="contains"',
      "touching parcels dropped"),
     ("M06", "src/sgmp/engine.py", 'm &= lu["SUBZONE_N"] == q["subzone"]', "pass", "subzone filter ignored"),
     ("M07", "src/sgmp/engine.py", 'ascending=[False, True])\n        elif', 'ascending=[True, True])\n        elif',
@@ -66,7 +68,28 @@ MUTANTS = [
     ("M28", "src/sgmp/data.py", "        return float(v)", "        return float(v) if v != 'EVA' else 0.0",
      "envelope-control parcels given GPR 0"),
     ("M29", "scripts/build_readme.py", "        val = val * 100", "        val = val", "percent not scaled"),
+    ("M30", "src/sgmp/parser_rules.py", 'ZONING_WORDS = {"park", "port"}', "ZONING_WORDS = set()", "'park' read as the subzone called PARK"),
+    ("M31", "src/sgmp/parser_rules.py", "for c in LAND_USE_CODES\n", "for c in LAND_USE_CODES[:0]\n",
+     "codes without an everyday word ignored, as in the first island run"),
+    ("M32", "src/sgmp/parser_rules.py", "return [w for w in dict.fromkeys(", "return [] and [w for w in dict.fromkeys(",
+     "unused words not named"),
+    ("M33", "src/sgmp/parser_rules.py", 'text = re.sub(r"[\'\\u2019`]", "", text.lower())', "text = text.lower()", "People's Park needs its apostrophe"),
+    ("M34", "src/sgmp/parser_rules.py", '(?:above|over|more|higher|greater)\\b(?!\\s*(?:than\\s*)?\\d)', '(?:above|over|more|higher|greater)\\b',
+     "'below 5 and over 3' turned round"),
+    ("M35", "src/sgmp/parser_rules.py", 'body = n.replace(norm(sz) + " subzone", " ") if sz else n', "body = n",
+     "'Yishun Central subzone' also read as CENTRAL SUBZONE"),
+    ("M36", "src/sgmp/data.py", 'lu["AREA_M2"] = lu.geometry.area', 'lu["AREA_M2"] = lu["SHAPE_AREA"]', "area taken from the file, not from the shape"),
 ]
+
+
+def run_tests(base):
+    """The tests of the two-area extract, then those of the island (they need a process of their own)."""
+    for suite in ("tests", "tests_island"):
+        r = subprocess.run([sys.executable, "-m", "pytest", suite, "-x", "-q", "-p", "no:cacheprovider"],
+                           cwd=base, capture_output=True, text=True, timeout=900)
+        if r.returncode != 0:
+            break
+    return r
 
 
 def run_one(base, mutant):
@@ -78,8 +101,7 @@ def run_one(base, mutant):
         return {"id": mid, "status": "invalid", "detail": f"pattern found {n} times"}
     p.write_text(src.replace(old, new), encoding="utf-8")
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"],
-                           cwd=base, capture_output=True, text=True, timeout=900)
+        r = run_tests(base)
     finally:
         p.write_text(src, encoding="utf-8")
     killed = r.returncode != 0
@@ -90,6 +112,7 @@ def run_one(base, mutant):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results/mutation.json")
+    ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
     tmp = Path(tempfile.mkdtemp(prefix="sgmp_mut_"))
     try:
@@ -107,16 +130,25 @@ def main():
                     {"n_mutants": 0, "n_killed": 0, "n_survived": 0, "n_invalid": 0, "mutants": []}),
                     encoding="utf-8")
         subprocess.run([sys.executable, "scripts/build_readme.py"], cwd=tmp, check=True)
-        base = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
-                              cwd=tmp, capture_output=True, text=True)
+        base = run_tests(tmp)
         if base.returncode != 0:
             raise SystemExit("unmutated copy fails its tests; fix that first\n" + base.stdout[-2000:])
-        rows = []
-        for m in MUTANTS:
-            r = run_one(tmp, m)
+        free = queue.Queue()
+        for i in range(a.jobs):
+            shutil.copytree(tmp, tmp / f"worker{i}", ignore=shutil.ignore_patterns("worker*"))
+            free.put(tmp / f"worker{i}")
+
+        def one(m):
+            place = free.get()
+            try:
+                r = run_one(place, m)
+            finally:
+                free.put(place)
             r["file"], r["description"] = m[1], m[4]
-            rows.append(r)
             print(r["id"], r["status"], r["description"], flush=True)
+            return r
+        with ThreadPoolExecutor(a.jobs) as pool:
+            rows = list(pool.map(one, MUTANTS))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     out = {"n_mutants": len(rows),

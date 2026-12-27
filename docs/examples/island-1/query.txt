@@ -1,0 +1,27 @@
+Question: what is the land use mix within 800 m of Woodlands MRT?
+Read by: rule-based parser (deterministic)
+
+Query (allow-listed, read-only):
+{
+  "op": "breakdown",
+  "near": {
+    "station": "WOODLANDS",
+    "radius_m": 800.0
+  }
+}
+
+Equivalent SQL:
+WITH around AS (  -- 800 m around WOODLANDS station (centre of its exits)
+  SELECT ST_Buffer(geom, 800, 16) AS buffer FROM mrt_stations
+  WHERE station = 'WOODLANDS')
+SELECT lu_desc, COUNT(*) AS parcels, SUM(ST_Area(ST_Intersection(geom, buffer))) AS area_m2
+FROM mp2025_landuse, around  -- EPSG:3414, metres
+WHERE ST_Intersects(geom, buffer)
+GROUP BY lu_desc ORDER BY area_m2 DESC
+
+Answer: 19 land-use codes, 200.74 ha in total
+Units: area in square metres (m2) and hectares (ha), computed in SVY21 (EPSG:3414).
+GPR = gross plot ratio as zoned; LND/EVA/SDP/NA codes are not numeric.
+Near-station queries: a parcel counts if it touches the buffer; its area is only the part inside the buffer.
+Data: URA Master Plan 2025 Land Use Layer (gazetted 1 Dec 2025), data.gov.sg d_a8c3546b26712e35021f3a681d0353ae. Coverage: all planning areas.
+Parcels are assigned to a planning area/subzone by their representative point.
