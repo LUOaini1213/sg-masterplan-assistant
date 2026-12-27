@@ -794,7 +794,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+    "reason": "areas are given in hectares or square metres, and distances in metres or kilometres"
    }
   },
   {
@@ -926,7 +926,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "radius_m must be 50..2000"
+    "reason": "the distance around a station must be 50 to 2000 m"
    }
   },
   {

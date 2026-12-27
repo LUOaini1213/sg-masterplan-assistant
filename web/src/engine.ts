@@ -5,9 +5,9 @@ import type { Names, Query } from "./query.ts";
 
 export type Index = {
   areas: { name: string; region: string; parcels: number; box: [number, number, number, number] }[]; subzones: string[]; codes: string[];
-  gprs: string[]; vintage: string; subzoneArea: Record<string, string>; stations: [string, number, number][];
+  gprs: string[]; vintage: string; stationFile: string; subzoneArea: Record<string, string>; stations: [string, number, number][];
 };
-type Columns = { id: number[]; code: number[]; gpr: number[]; subzone: number[]; half_cm2: number[]; cm: number[]; walk: number[] };
+type Columns = { id: number[]; code: number[]; gpr: number[]; subzone: number[]; half_cm2: number[]; cm: number[]; walk: number[]; line: number[] };
 export type Row = { parcel: number; m2: number; shape?: Shape };            // shape only where the circle cut it
 export type Group = { name: string; parcels: number; m2: number };
 export type Answer = { query: Query; rows: Row[]; groups?: Group[]; parcels: number; m2: number; circle?: Ring; notes: string[];
@@ -136,7 +136,7 @@ export class Plan {
   /** What the table of a list and the pop-up of a parcel show. */
   async parcel(i: number) {
     const t = await this.table();
-    return { id: t.id[i], code: this.index.codes[t.code[i]], gpr: this.index.gprs[t.gpr[i]], area: this.index.areas[this.areaOf(i)].name, subzone: this.index.subzones[t.subzone[i]], m2: t.half_cm2[i] / 20000, nearest: t.cm[i] / 100, walk: t.walk[i] / 10 };
+    return { id: t.id[i], code: this.index.codes[t.code[i]], gpr: this.index.gprs[t.gpr[i]], area: this.index.areas[this.areaOf(i)].name, subzone: this.index.subzones[t.subzone[i]], m2: t.half_cm2[i] / 20000, line: t.line[i], walk: t.walk[i] >= 999990 ? undefined : t.walk[i] / 10 };
   }
 }
 

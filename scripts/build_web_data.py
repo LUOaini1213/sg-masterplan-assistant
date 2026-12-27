@@ -14,13 +14,14 @@ import re
 import sys
 from pathlib import Path
 
+import pandas as pd
 from shapely.geometry import mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
 from sgmp import dsl, parser_rules as rules, vocab  # noqa: E402
-from sgmp.data import load, station_distance, walk_distance  # noqa: E402
+from sgmp.data import DATA_DIR, load, station_distance  # noqa: E402
 
 
 def write(path, obj):
@@ -66,35 +67,34 @@ def exams():
 
 
 def finding():
-    """How much land for homes is near a station in a straight line and on foot (scripts/compare_walk.py)."""
+    """How much land for homes is near a station in a straight line and on foot (scripts/build_walk.py)."""
     return json.loads((ROOT / "results" / "walk.json").read_text(encoding="utf-8"))
 
 
 def rule_book():
     """Everything in parser_rules.py that is data: the page has only the order of the steps."""
-    r = rules
-    return {
-        "TIDY": r.TIDY, "KINDS": r.KINDS, "AWAY": r.AWAY, "INSIDE": r.INSIDE, "CLOSE_TO": r.CLOSE_TO, "COMPARED": r.COMPARED,
-        "UNSAFE": r.UNSAFE, "OUT_OF_SCOPE": r.OUT_OF_SCOPE, "HOMES": r.HOMES, "GPR_CMPS": r.GPR_CMPS, "NUM": r.NUM,
-        "NOT_A_GPR": r.NOT_A_GPR, "CMP_WORDS": r.CMP_WORDS, "UNREADABLE": r.UNREADABLE, "RAIL": r.RAIL, "DISTANCE": r.DISTANCE,
-        "ACCESS": r.ACCESS, "NEAR_ANY": r.NEAR_ANY, "MINUTES": r.MINUTES, "METRES_A_MINUTE": r.METRES_A_MINUTE, "PLACE_KIND": r.PLACE_KIND, "RANK": r.RANK, "ISLAND": r.ISLAND,
-        "NUMBER_WORDS": r.NUMBER_WORDS, "ZONING_WORDS": sorted(r.ZONING_WORDS), "PHRASES": r.PHRASES, "PLAIN": sorted(r.PLAIN),
-        "DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
-        "LAND_USE_CODES": vocab.LAND_USE_CODES,
-    }
+    lists = ("UNSAFE OUT_OF_SCOPE HOMES NUM TIDY KINDS UNREADABLE ABOUT_PLACES BESIDE_USE ALSO_USE BOTH_SIDES COMPARED CMP_WORDS ACCESS NEAR_ANY MINUTES "
+             "METRES_A_MINUTE AWAY INSIDE CLOSE_TO RAIL DISTANCE THING RANK_KIND RANK ISLAND ASKED_USE GPR GPR_CMPS GPR_IS AFTER_GPR BY_GPR BY_AREA "
+             "ONE_LARGEST ORDINAL PLACE_KIND PLACE_ONLY USE PHRASES HARMLESS USED_BY COMMON_WORDS ZONING_WORDS LRT_TOWNS NUMBER_WORDS ONE_PLACE ONE_LIMIT "
+             "STATIONS_ONLY ONE_USE NOT_PLACES BUILDINGS").split()
+    plain = {k: sorted(v) if isinstance(v, set) else v for k, v in ((k, getattr(rules, k)) for k in lists)}
+    return plain | {"DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
+                    "LAND_USE_CODES": vocab.LAND_USE_CODES}
 
 
 def main(out=ROOT / "web" / "public" / "data"):
     out = Path(out)
     d = load()
-    lu = d["landuse"].assign(dist=station_distance(), walk=walk_distance())
+    far = pd.read_parquet(DATA_DIR / "walk.parquet").set_index("OBJECTID")
+    lu = d["landuse"].assign(dist=station_distance())
+    lu = lu.assign(walk=lu.OBJECTID.map(far.WALK_M), line=lu.OBJECTID.map(far.LINE_M))
     areas = [*sorted(d["planning_areas"].PLN_AREA_N), ""]
     region = dict(zip(d["planning_areas"].PLN_AREA_N, d["planning_areas"].REGION_N))
     subzones = [*sorted(d["subzones"].SUBZONE_N), ""]
     sz_no = {s: i for i, s in enumerate(subzones)}
     codes, gprs = vocab.LAND_USE_CODES, sorted(lu.GPR.fillna("").unique())
     code_no, gpr_no = ({v: i for i, v in enumerate(x)} for x in (codes, gprs))
-    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm", "walk")}, 0
+    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm", "walk", "line")}, 0
     for n, a in enumerate(areas):
         p = lu[lu.PLN_AREA_N == a].sort_values("OBJECTID")
         x0, y0, x1, y1 = (round(v) for v in p.total_bounds)
@@ -106,12 +106,14 @@ def main(out=ROOT / "web" / "public" / "data"):
         table["subzone"] += [sz_no[s] for s in p.SUBZONE_N]
         table["half_cm2"] += [round(v * 20000) for v in p.AREA_M2]  # corners on a 1 cm grid: the area is a whole number of these
         table["cm"] += [math.ceil(v * 100) for v in p.dist]  # rounded up: 800.002 m is more than 800 m
-        table["walk"] += [round(v * 10) for v in p.walk]  # decimetres, as in walk.parquet
+        table["walk"] += [round(v * 10) for v in p.walk]  # decimetres, as in walk.parquet; 999990 where there is no route
+        table["line"] += [round(v) for v in p.line]  # metres in a straight line to the nearest exit, to be shown beside the walk
     st = d["stations"]
     sizes = {
         "rules.json": write(out / "rules.json", rule_book()),
         "index.json": write(out / "index.json", {
             "areas": index, "subzones": subzones, "codes": codes, "gprs": gprs, "vintage": vocab.DATA_VINTAGE,
+            "stationFile": "16 December 2026",  # last update of the exits, from their metadata on data.gov.sg (docs/sources.md)
             "subzoneArea": dict(zip(d["subzones"].SUBZONE_N, d["subzones"].PLN_AREA_N)),
             "stations": [[s, round(g.x, 6), round(g.y, 6)] for s, g in zip(st.STATION, st.geometry)]}),
         "table.json": write(out / "table.json", table), "shapes": total,

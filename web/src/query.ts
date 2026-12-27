@@ -36,7 +36,7 @@ export function validate(q: Query, names: Names): Query {
   if (q.gpr !== undefined) {
     if (!only(q.gpr, ["cmp", "value"]) || ![">", ">=", "<", "<=", "="].includes(q.gpr.cmp)) no("gpr must be {cmp, value}");
     if (!finite(q.gpr.value)) no("gpr value must be a number");
-    if (!(q.gpr.value >= 0 && q.gpr.value <= 30)) no("gpr value out of range 0..30");
+    if (!(q.gpr.value >= 0 && q.gpr.value <= 30)) no("the plot ratio must be 0 to 30");
     out.gpr = { ...q.gpr };
   }
   if (q.near !== undefined) {
@@ -44,14 +44,14 @@ export function validate(q: Query, names: Names): Query {
     if (!names.stations.has(q.near.station)) no(`station not in the data: ${q.near.station}`);
     const r = q.near.radius_m ?? names.radius;
     if (!finite(r)) no("radius_m must be a number");
-    if (!(r >= names.radii[0] && r <= names.radii[1])) no(`radius_m must be ${names.radii[0]}..${names.radii[1]}`);
+    if (!(r >= names.radii[0] && r <= names.radii[1])) no(`the distance around a station must be ${names.radii[0]} to ${names.radii[1]} m`);
     out.near = { station: q.near.station, radius_m: r };
   }
   if (q.access !== undefined) {
     if (!only(q.access, ["cmp", "distance_m", "by"]) || !["within", "beyond"].includes(q.access.cmp) || ![undefined, "line", "walk"].includes(q.access.by)) no("access must be {cmp: within or beyond, distance_m, by: line or walk}");
     const d = q.access.distance_m;
     if (!finite(d)) no("distance_m must be a number");
-    if (!(d >= names.reach[0] && d <= names.reach[1])) no(`distance_m must be ${names.reach[0]}..${names.reach[1]}`);
+    if (!(d >= names.reach[0] && d <= names.reach[1])) no(`the distance to a station must be ${names.reach[0]} to ${names.reach[1]} m`);
     if (out.near) no("near one station and distance to the nearest station cannot be combined");
     out.access = q.access.by === "walk" ? { cmp: q.access.cmp, distance_m: d, by: "walk" } : { cmp: q.access.cmp, distance_m: d };
   }
@@ -62,7 +62,7 @@ export function validate(q: Query, names: Names): Query {
   if (!out.planning_area && !out.subzone && !out.near && !out.island) no("a planning area, subzone or MRT station is required");
   if (q.op === "rank") {
     if (q.by !== "planning_area" && q.by !== "subzone") no("rank needs by: planning_area or subzone");
-    if (out.subzone || out.near || (q.by === "planning_area" && out.planning_area)) no("rank compares planning areas of the island, or subzones of the island or one planning area");
+    if (out.subzone || out.near || (q.by === "planning_area" && out.planning_area)) no("planning areas are compared for the whole island, and subzones for the island or for one planning area");
     out.by = q.by;
     out.measure = q.measure === undefined ? "area" : ["area", "count"].includes(q.measure) ? q.measure : no("measure must be area or count");
   } else if (q.by !== undefined || q.measure !== undefined) no("by and measure only for rank");
@@ -70,7 +70,7 @@ export function validate(q: Query, names: Names): Query {
   if (q.limit !== undefined) {
     if (q.op !== "list" && q.op !== "rank") no("limit only for list and rank");
     if (!Number.isInteger(q.limit)) no("limit must be an integer");
-    if (!(q.limit >= 1 && q.limit <= 500)) no("limit must be 1..500");
+    if (!(q.limit >= 1 && q.limit <= 500)) no("the number of rows must be 1 to 500");
     out.limit = Math.trunc(q.limit);
   }
   if (q.op === "list" && out.island && out.limit === undefined) no("a list for the whole island needs a number of parcels, e.g. the 20 largest");
@@ -100,7 +100,7 @@ export function toSql(q: Query): string {
     head = `WITH around AS (  -- ${num(q.near.radius_m)} m around ${q.near.station} station (centre of its exits)\n` +
       `  SELECT ST_Buffer(geom, ${num(q.near.radius_m)}, 16) AS buffer FROM mrt_stations\n  WHERE station = ${text(q.near.station)})\n`;
   }
-  if (q.access?.by === "walk") where.push(`walk_m ${q.access.cmp === "within" ? "<=" : ">"} ${num(q.access.distance_m)}  -- walk to the nearest station exit, worked out beforehand`);
+  if (q.access?.by === "walk") where.push(`walk_m ${q.access.cmp === "within" ? "<=" : ">"} ${num(q.access.distance_m)}  -- walk to the nearest station exit, worked out beforehand; 99999 where there is no route`);
   else if (q.access) where.push(`${q.access.cmp === "beyond" ? "NOT " : ""}EXISTS (SELECT 1 FROM mrt_stations AS s\n` +
     `              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, ${num(q.access.distance_m)}))`);
   if (q.op === "rank") where.push(`${q.by} <> ''  -- a few parcels lie in none`);

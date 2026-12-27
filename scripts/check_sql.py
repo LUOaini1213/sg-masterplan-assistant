@@ -119,8 +119,7 @@ def same(q, got):
 
 
 def queries():
-    f = ROOT / "eval" / "island_questions.jsonl"
-    asked = [json.loads(x)["gold"] for x in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
+    asked = [json.loads(x)["gold"] for f in ("island", "island2", "island3") for x in (ROOT / "eval" / f"{f}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
     return QUERIES + [q for q in asked if q["op"] != "refuse"]
 
 

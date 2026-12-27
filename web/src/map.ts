@@ -80,7 +80,7 @@ export class AnswerMap {
 
   private async tellRow(at: maplibregl.LngLatLike, row: number) {
     const p = await this.plan.parcel(row);
-    this.say(at, [codeName(p.code), `${placeName(p.area)}, ${placeName(p.subzone)}`, `Plot ratio: ${p.gpr || "none given"}`, `Area: ${whole(p.m2)} m\u00b2`, `Nearest station: ${whole(p.walk)} m on foot, ${whole(p.nearest)} m in a straight line`, `Parcel ${p.id}`]);
+    this.say(at, [codeName(p.code), `${placeName(p.area)}, ${placeName(p.subzone)}`, `Plot ratio: ${p.gpr || "none given"}`, `Area: ${whole(p.m2)} m\u00b2`, p.walk === undefined ? `Nearest station exit: ${whole(p.line)} m in a straight line, no walking route found` : `Nearest station exit: ${whole(p.walk)} m on foot, ${whole(p.line)} m in a straight line`, `Parcel ${p.id}`]);
   }
 
   private set(source: string, features: Feature[]) { (this.map.getSource(source) as GeoJSONSource).setData({ type: "FeatureCollection", features } as never); }
@@ -107,6 +107,18 @@ export class AnswerMap {
     const step = (i: number) => { const v = (max * i) / 5; return measure === "count" ? whole(v) : ha(v); };
     this.key(max > 0 ? [...(best ? [["", `thick border: the first ${best.size}`] as [string, string]] : []), ["#ffffff", "none"], ...SHADES.map((c, i): [string, string] => [c, `${i ? step(i) : "up"} to ${step(i + 1)}${measure === "count" ? " parcels" : " ha"}`])] : []);
     this.fit(shown.length < all.features.length ? shown : []);
+  }
+
+  /** Nothing to show: the last answer must not stay on the map. */
+  clear() {
+    const turn = ++this.turn;
+    void this.ready.then(() => {
+      if (turn !== this.turn) return;
+      this.popup?.remove();
+      this.pins.splice(0).forEach((p) => p.remove());
+      for (const s of ["places", "scope", "parcels", "circle", "stations"]) this.set(s, []);
+      this.key([]);
+    });
   }
 
   /** Planning areas shaded by a share that is lost between the straight line and the walk. */

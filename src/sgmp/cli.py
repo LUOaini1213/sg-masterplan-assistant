@@ -16,11 +16,13 @@ def ask(question, use_llm=False, model="qwen3.5:4b"):
         q, _ = parser_llm.parse(question, model=model)
         name = f"local LLM ({model}) + validator"
     else:
-        q = parser_rules.parse(question)
+        q, words, notes = parser_rules.read(question)
         name = "rule-based parser (deterministic)"
     res = execute(q)
-    if not use_llm and q["op"] != "refuse" and (words := parser_rules.unread(question, q)):
+    if not use_llm and words:
         res.warnings.append(f"not used from the question: {', '.join(words)}. If this was a condition, the answer ignores it.")
+    if not use_llm:
+        res.warnings += notes
     return res, name
 
 

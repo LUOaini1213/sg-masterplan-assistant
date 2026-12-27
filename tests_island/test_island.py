@@ -10,10 +10,9 @@ import pytest
 import shapely
 
 from sgmp.cli import ask
-from sgmp.data import station_distance, walk_distance
 from sgmp.dsl import to_sql
 from sgmp.engine import execute
-from sgmp.parser_rules import norm, parse, unread
+from sgmp.parser_rules import norm, parse, read, unread
 from sgmp.scoring import score_item, summarise
 from sgmp.vocab import DATA_DIR, LAND_USE_CODES, WHOLE_ISLAND
 
@@ -90,10 +89,11 @@ def test_every_code_is_read_as_itself():
 
 
 def test_words_that_were_not_used_are_named():
-    assert unread("casino sites in Tampines above GPR 3, please") == ["casino"]
+    assert unread("private hotel sites in Tampines above GPR 3, please") == ["private"]
+    assert "'casino' is not a land use" in parse("casino sites in Tampines above GPR 3, please")["reason"]
     assert unread("How many commercial plots near Novena MRT have a plot ratio of 3 or more?") == []
-    res, _ = ask("how much heliport land is there in Changi?")
-    assert "heliport" in res.warnings[0] and not ask("how much park land is there in Changi?")[0].warnings
+    res, _ = ask("how much private park land is there in Changi?")
+    assert "private" in res.warnings[0] and not ask("how much park land is there in Changi?")[0].warnings
 
 
 @pytest.fixture(scope="module")
@@ -257,12 +257,23 @@ def test_the_sql_of_a_walk_is_the_right_way_round():
         assert f"walk_m {sign} 800 " in sql
 
 
-def test_the_walk_is_longer_than_the_line():
-    """The line goes to the middle of a station's exits, so close to a large station the walk can be the shorter one."""
-    line, walk = station_distance(), walk_distance()
-    assert walk.notna().all() and (walk > line - 350).all()
-    far = line > 500
-    assert 1.2 < (walk[far] / line[far]).median() < 1.6 and (walk[far] < line[far]).mean() < 0.03
+def test_the_walk_is_longer_than_the_line_to_the_same_exit():
+    far = pq.read_table(DATA_DIR / "walk.parquet").to_pandas()
+    assert len(far) == 113369 and far.notna().all().all() and (far.WALK_M >= far.LINE_M - .5).all()
+    here = far[far.WALK_M < 99999]
+    assert 1.2 < (here.WALK_M / here.LINE_M)[here.LINE_M > 500].median() < 1.6
+    assert 500 < (far.WALK_M == 99999).sum() < 1200  # islands and the like: no route, which is beyond every distance
+    assert execute({"op": "count", "subzone": "JURONG ISLAND AND BUKOM", "access": {"cmp": "within", "distance_m": 5000.0, "by": "walk"}}).value == 0
+
+
+def test_the_finding_is_about_land_and_not_about_parcels():
+    w = json.loads((ROOT / "results" / "walk.json").read_text(encoding="utf-8"))
+    near = w["within"]["800"]
+    assert near["walk"] < near["line"] and all(a["walk"] <= a["line"] for a in w["areas"])
+    # the circles drawn with shapely give the same share as the points
+    lu = [(p, g) for p, g in compute_expected.island()[0] if p["LU_DESC"] in ("RESIDENTIAL", "RESIDENTIAL / INSTITUTION", "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "COMMERCIAL & RESIDENTIAL")]
+    assert abs(sum(g.area for _, g in lu) / 1e4 - w["homes_ha"]) < 1
+    assert abs(sum(a["ha"] for a in w["areas"]) - w["homes_ha"]) < 5
 
 
 @pytest.mark.parametrize("question, query", [
@@ -307,9 +318,9 @@ def test_questions_that_are_now_refused_with_their_own_reason(question, why):
 
 def test_numbers_that_were_not_used_are_named():
     q = "the 5 largest residential parcels in Bedok 7, gpr above 2.8"
-    assert parse(q)["limit"] == 5 and unread(q, parse(q)) == ["7"]
+    assert parse(q)["limit"] == 5 and unread(q) == ["7"]
     q = "land use mix within 1.2 km of Woodlands MRT under Master Plan 2025"
-    assert unread(q, parse(q)) == []
+    assert unread(q) == []
 
 
 def test_the_warnings_of_the_last_question_set():
@@ -319,3 +330,10 @@ def test_the_warnings_of_the_last_question_set():
     wrong = {o["id"] for o in first["failures"] if o["parsed"]["op"] != "refuse"}
     assert len(wrong) == w["wrong"] == w["wrong_and_warned"] and wrong <= set(w["words"])
     assert w["right_and_warned"] == len(set(w["words"]) - wrong)
+
+
+@pytest.mark.parametrize("case", [json.loads(x) for x in (Path(__file__).parent / "wordings.jsonl").read_text(encoding="utf-8").splitlines()], ids=lambda c: c["question"])
+def test_wordings(case):
+    """Checked by hand, most of them after reviewers had found them misread without a warning."""
+    q, words, notes = read(case["question"])
+    assert (q, words, notes) == (case["query"], case["unread"], case["notes"])

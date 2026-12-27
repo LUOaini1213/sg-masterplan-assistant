@@ -46,6 +46,9 @@ def test_heldout_set_regression(heldout_set):
      {"op": "list", "planning_area": "BISHAN", "land_use": ["PARK"], "sort": "area_desc", "limit": 3}),
     ("residential parcels in Bishan with GPR no more than 2",
      {"op": "list", "planning_area": "BISHAN", "land_use": ["RESIDENTIAL"], "gpr": {"cmp": "<=", "value": 2.0}}),
+    ("residential parcels in Bishan with GPR not more than 2",
+     {"op": "list", "planning_area": "BISHAN", "land_use": ["RESIDENTIAL"], "gpr": {"cmp": "<=", "value": 2.0}}),
+    ("parcels in Bishan with GPR no higher than 2", {"op": "list", "planning_area": "BISHAN", "gpr": {"cmp": "<=", "value": 2.0}}),
     ("hotels in Bayfront subzone near Bayfront MRT",
      {"op": "list", "subzone": "BAYFRONT SUBZONE", "land_use": ["HOTEL"],
       "near": {"station": "BAYFRONT", "radius_m": 400.0}}),
@@ -79,8 +82,6 @@ def test_refusals(q):
 
 
 @pytest.mark.parametrize("q", [
-    "residential parcels in Bishan with GPR not more than 2",
-    "parcels in Bishan with GPR no higher than 2",
     "parcels in Bishan with GPR between 2 and 3",
     "parcels in Bishan with GPR over 3 and under 5",
     "parcels in Bishan with GPR below 5 and over 3",

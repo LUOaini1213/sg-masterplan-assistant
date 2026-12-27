@@ -12,7 +12,7 @@
  "area_rtol": 0.001,
  "questions_sha256": "3e4e2bfb831df2bcd625165eb4afe48bf8b25da3c7ed38c225d59a86337e9b52",
  "median_seconds_to_run_a_query": 0.022,
- "slowest_seconds": 0.287,
+ "slowest_seconds": 0.28,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,
@@ -794,7 +794,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "please name a planning area, subzone or MRT station"
+    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore'"
    }
   },
   {
@@ -1081,7 +1081,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "GPR condition not understood: give one threshold, e.g. 'GPR above 3'"
+    "reason": "a range between two numbers or places is not supported: give one limit and one place"
    }
   },
   {

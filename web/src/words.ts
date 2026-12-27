@@ -39,7 +39,7 @@ function what(q: Query, noun: string) {
   const gpr = q.gpr ? ` with a plot ratio ${CMP[q.gpr.cmp]} ${q.gpr.value}` : "";
   const near = q.access?.cmp === "within", far = q.access && metres(q.access.distance_m);
   const way = q.access?.by === "walk" ? `${/^(8|11 |18 |11\.|18\.)/.test(far as string) ? "an" : "a"} ${far} walk` : far;
-  const reach = !q.access ? "" : `${gpr ? "," : ""} ${near ? "within" : "more than"} ${way} ${near ? "of" : "from"} a station`;
+  const reach = !q.access ? "" : `${gpr ? "," : ""} ${near ? "within" : "more than"} ${way} ${near ? "of" : "from"} an MRT or LRT station`;
   return kinds + gpr + reach;
 }
 function where(q: Query) {
@@ -49,7 +49,7 @@ function where(q: Query) {
   return [near, area].filter(Boolean).join(", ");
 }
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const count = (n: number, one: string, many = `${one}s`) => `${whole(n)} ${n === 1 ? one : many}`;
 /** Hectares, and square kilometres for large areas. */
 const land = (m2: number) => (m2 >= 1e7 ? `${ha(m2)} ha (${(m2 / 1e6).toLocaleString("en-SG", { maximumFractionDigits: m2 >= 1e8 ? 0 : 1 })} km\u00b2)` : `${ha(m2)} ha`);
@@ -67,6 +67,11 @@ export function sentence(a: Answer): [string, string, string] {
   if (!a.parcels) return ["There are ", "no", ` ${what(q, "parcels")} ${where(q)}.`];
   if (q.op === "count") return ["There ", `${one ? "is" : "are"} ${n}`, ` ${what(q, one ? "parcel" : "parcels")} ${where(q)}.`];
   if (q.op === "total_area" || q.op === "breakdown") {
+    if (q.access) {                                                          // whole parcels: say so in the sentence itself
+      const kinds = q.op === "breakdown" ? `, with ${count(a.groups!.length, "kind")} of use` : "";
+      const { access, ...rest } = q, near = what({ ...q, land_use: undefined, gpr: undefined }, "").trim();
+      return ["There are ", land(a.m2), ` of ${what(rest, "land")} ${where(q)} in ${count(a.parcels, "parcel")} ${access.cmp === "within" ? `that ${one ? "reaches" : "reach"} ${near}` : `${near}`}${kinds}.`];
+    }
     const kinds = q.op === "breakdown" ? `, with ${count(a.groups!.length, "kind")} of use` : `, in ${count(a.parcels, "parcel")}`;
     if (everything) return [`${upper(where(q))}, the plan covers `, land(a.m2), `, water and reserve sites included${kinds}.`];
     return ["There are ", land(a.m2), ` of ${what(q, "land")} ${where(q)}${kinds}.`];

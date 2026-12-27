@@ -11,8 +11,8 @@
  "question_set": "island2",
  "area_rtol": 0.001,
  "questions_sha256": "decc73c0cd88f5fe9c00ae788fceb86e46d7c66d6ed45cb4a5a2d333f2691738",
- "median_seconds_to_run_a_query": 0.022,
- "slowest_seconds": 2.443,
+ "median_seconds_to_run_a_query": 0.021,
+ "slowest_seconds": 2.268,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,
@@ -299,7 +299,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "distance_m must be 100..5000"
+    "reason": "the distance to a station must be 100 to 5000 m"
    }
   },
   {

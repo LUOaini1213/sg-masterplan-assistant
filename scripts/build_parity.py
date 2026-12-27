@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
 from sgmp.dsl import names, to_sql  # noqa: E402
 from sgmp.engine import execute  # noqa: E402
-from sgmp.parser_rules import PHRASES, parse, unread  # noqa: E402
+from sgmp.parser_rules import PHRASES, read  # noqa: E402
 from sgmp.render import summary_line  # noqa: E402
 
 START = ["show", "list", "how many", "total area of", "how much", "what is the land use mix", "top 5", "10 largest", "which",
@@ -27,18 +27,22 @@ WHERE = ["in {}", "within {}", "in {} subzone", "within {d} of {} MRT", "near {}
 ISLAND = ["in Singapore", "island-wide", "across the whole island", "in the country", ""]
 RANK = ["which planning area has the most {l}", "top 5 planning areas for {l} land", "rank subzones in {} by {l} sites", "which subzones in {} have {l}",
         "which three subzones have the most {l} plots", "planning areas ranked by {l} area", "compare towns by number of {l} parcels", "{l} land by subzone in {}",
-        "which planning area is the largest", "which planning area has the largest {l}", "which town has no {l} land", "places with more {l} than {}"]
+        "which planning area is the largest", "which planning area has the largest {l}", "which town has no {l} land", "places with more {l} than {}",
+        "how many {l} sites are there in each planning area", "how big is the largest {l} in {}", "top 3 land uses in {}", "how many subzones are there in {}",
+        "{l} land in {} Road", "which planning area has the 2nd most {l} land", "ratio of {l} to {l} land in {}", "which planning area has the most hectares of {l} sites",
+        "top 10 {l} in {} by size", "how much {l} land and how much {l} land in {}"]
 END = ["", "", "", "with GPR above {g}", "with plot ratio of at least {g}", "GPR {g} or more", "gpr under {g}", "in ha", "in sqm", "by zoning",
        "more than {d} from an MRT station", "within {d} of the nearest station", "near an MRT station", "not within {d} of any LRT station",
        "more than {d} on foot from an MRT station", "within a 10-minute walk of a station", "over 15 minutes walk from the nearest MRT",
        "within walking distance of a station", "with GPR between {g} and 9", "minimum gpr {g}", "above GPR {g}", "below plot ratio {g}", "GPR {g}+", "gpr {g} parcels", "above {g}", "since 2008",
-       "highest gpr", "7 of them", "top 5", "excluding roads", "larger than 2 ha", "built before 1990"]
+       "highest gpr", "7 of them", "top 5", "GPR less than or equal to {g}", "GPR at or above {g}", "plot ratio {g}, or above", "GPR{g}", "in sq m",
+       "near a school", "w/o roads", "in acres", "by gpr", "\u516c\u56ed", "excluding roads", "larger than 2 ha", "built before 1990"]
 
 
 def made_up(n, seed=7):
     rng, (pas, szs, sts) = random.Random(seed), names()
     places = [sorted(pas), sorted(szs), sorted(sts)]
-    words = [p for p, _ in PHRASES]
+    words = [p for p, _ in PHRASES if p not in ("homesland", "railuse", "commercialresidential")] + ["parking", "EC", "Commercial & Residential"]
 
     def place():
         p = rng.choice(rng.choice(places))
@@ -61,8 +65,8 @@ def made_up(n, seed=7):
 
 
 def answer(q):
-    p = parse(q)
-    out = {"q": q, "query": p, "unread": unread(q, p if p["op"] != "refuse" else None)}
+    p, unread, notes = read(q)
+    out = {"q": q, "query": p, "unread": unread, "notes": notes}
     if p["op"] != "refuse":
         r = execute(p)
         t = r.table
@@ -76,7 +80,7 @@ def answer(q):
 
 
 def main(n=1500, out=ROOT / "web" / "public" / "data" / "parity.json"):
-    asked = [json.loads(x)["question"] for f in sorted((ROOT / "eval").glob("*questions.jsonl")) for x in f.read_text(encoding="utf-8").splitlines()]
+    asked = [json.loads(x)["question"] for f in [*sorted((ROOT / "eval").glob("*questions.jsonl")), ROOT / "tests_island" / "wordings.jsonl"] for x in f.read_text(encoding="utf-8").splitlines()]
     with ProcessPoolExecutor(4) as ex:
         rows = list(ex.map(answer, asked + list(made_up(int(n))), chunksize=40))
     Path(out).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8", newline="\n")

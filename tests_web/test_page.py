@@ -108,8 +108,10 @@ def test_it_says_no_and_why(page, site):
 
 
 def test_words_that_were_not_used_are_named(page, site):
-    ask(page, site, "casino sites in Tampines")
-    assert "casino" in page.inner_text("#answer .note")
+    ask(page, site, "private hotel sites in Tampines")
+    assert "private" in page.inner_text("#answer .note")
+    page.goto("about:blank")
+    assert ask(page, site, "casino sites in Tampines") == "I cannot answer that." and "casino" in page.inner_text("#answer .note")
 
 
 def test_the_evidence_and_the_table(page, site):
@@ -138,7 +140,7 @@ def test_a_link_cannot_put_words_on_the_page(page, site, bad):
     assert "does not hold a question" in said and "999" not in said and "DROP" not in said
 
 
-@pytest.mark.parametrize("odd", ["#brief=NOWHERE", "#q=", "#q=50% of land in Bedok"])
+@pytest.mark.parametrize("odd", ["#q=", "#q=50% of land in Bedok", "#nonsense"])
 def test_an_odd_link_still_opens_the_page(page, site, odd):
     page.goto(site + odd)
     page.wait_for_selector("#answer .big")
@@ -169,7 +171,7 @@ def test_the_top_five_leave_the_others_in_view(page, site):
 def test_a_list_says_how_many_there_are(page, site):
     assert ask(page, site, "5 residential parcels near Bishan MRT").startswith("Here are 5 of the 250 residential parcels")
     page.goto("about:blank")
-    assert "with a plot ratio" not in ask(page, site, "highest GPR in Singapore") and "The highest plot ratio" in page.inner_text("#answer .big")
+    assert "first parcel" not in ask(page, site, "highest GPR in Singapore") and "The highest plot ratio" in page.inner_text("#answer .big")
 
 
 def test_fields_say_what_is_wrong_and_keep_the_question(page, site):
@@ -196,7 +198,7 @@ def test_fields_say_what_is_wrong_and_keep_the_question(page, site):
 def test_a_number_without_a_condition_gets_one(page, site):
     ask(page, site, "residential land in Bedok in ha")
     page.click("#reading summary")
-    for label, value, said in (("Distance in metres", "500", "within 500 m of a station"), ("Plot ratio", "2.8", "of at least 2.8")):
+    for label, value, said in (("Distance in metres", "500", "within 500 m of an MRT or LRT station"), ("Plot ratio", "2.8", "of at least 2.8")):
         box = page.locator(f"#reading input[aria-label='{label}']")
         box.fill(value)
         box.dispatch_event("change")
@@ -216,17 +218,19 @@ def test_walking_is_shown_beside_the_straight_line(page, site):
     page.goto("about:blank")
     walk = ask(page, site, "residential land in Tanglin within a 10-minute walk of an MRT station, in ha")
     ha = lambda s: float(s.split("There are ")[1].split(" ha")[0].replace(",", ""))
-    assert "within an 800 m walk of a station" in walk and ha(walk) < 0.7 * ha(line)
+    assert "within an 800 m walk of an MRT or LRT station" in walk and "parcels that reach" in walk and ha(walk) < 0.75 * ha(line)
+    assert "counts as a whole" in page.inner_text("#answer")
 
 
 def test_the_view_on_walking(page, site):
     page.goto(f"{site}#walk")
     page.wait_for_selector("#walk .gap")
-    assert "80%" in page.inner_text("#walk .big") and "61%" in page.inner_text("#walk .big")
+    assert "69%" in page.inner_text("#walk .big") and "46%" in page.inner_text("#walk .big")
     page.wait_for_function("document.querySelector('#legend').innerText.includes('points lost')")
     page.click("#walk .gap >> nth=0")
     page.wait_for_selector("#brief h2")
-    assert page.inner_text("#brief h2") == "Tanglin at a glance" and "53%" in page.inner_text("#brief .tiles")
+    assert page.inner_text("#brief h2") == "Tanglin at a glance" and "35%" in page.inner_text("#brief .tiles")
+    assert page.evaluate("document.activeElement.tagName") == "H2"
 
 
 def test_failed_files_leave_a_message(page, site):
@@ -259,6 +263,55 @@ def test_going_back(page, site):
     page.go_back()
     page.go_back()
     page.wait_for_function("t => document.querySelector('#answer .big')?.innerText === t", arg=first)
+
+
+def test_a_question_with_two_places_keeps_both(page, site):
+    ask(page, site, "How much residential land in Bishan is within 800 m of Marymount MRT?")
+    assert "only the part in Bishan" in page.inner_text("#reading summary")
+    page.click("#reading summary")
+    page.select_option("#reading select[aria-label='What to do']", "count")
+    page.wait_for_function("document.querySelector('#answer .big')?.innerText?.startsWith('There are ') && document.querySelector('#answer .big').innerText.includes('parcels within')")
+    assert "in Bishan" in page.inner_text("#answer .big")
+
+
+def test_the_skip_link_keeps_the_question(page, site):
+    was = ask(page, site, "How much park land in Bedok?")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == "answer" and page.inner_text("#answer .big") == was and "#q=" in page.url
+
+
+def test_a_failed_answer_clears_the_last_one(page, site):
+    ask(page, site, "parks in Bedok")
+    page.route("**/data/shapes/**", lambda r: r.fulfill(status=200, body="{", content_type="application/json"))
+    page.fill("#question", "parks within 400 m of Tampines MRT")
+    page.press("#question", "Enter")
+    page.wait_for_function("document.querySelector('#answer').innerText.includes('could not be loaded')")
+    assert page.locator("#reading").is_hidden() and not page.inner_text("#how") and not page.inner_text("#result")
+
+
+@pytest.mark.parametrize("name", ["Punggol", "tanglin"])
+def test_a_brief_link_in_small_letters(page, site, name):
+    page.goto(f"{site}#brief={name}")
+    page.wait_for_selector("#brief h2")
+    assert page.inner_text("#brief h2") == f"{name.title()} at a glance"
+
+
+def test_an_unknown_brief_link_says_so(page, site):
+    page.goto(f"{site}#brief=NOWHERE")
+    page.wait_for_selector("#brief .note")
+    assert "No planning area has the name" in page.inner_text("#brief")
+
+
+def test_notes_about_the_reading(page, site):
+    ask(page, site, "How many schools around Tampines?")
+    assert "For the whole planning area ask 'in Tampines'" in page.inner_text("#answer")
+
+
+def test_the_licences_are_linked(page, site):
+    page.goto(site)
+    links = page.eval_on_selector_all("footer a", "a => a.map(x => x.href)")
+    assert any("open-data-licence" in x for x in links) and any("odbl" in x for x in links) and (DIST / "notices.txt").exists()
 
 
 @pytest.mark.parametrize("page", [360], indirect=True)

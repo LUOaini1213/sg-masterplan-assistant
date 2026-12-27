@@ -1,186 +1,297 @@
 {
  "homes_ha": 14051,
+ "points": 350958,
+ "grid_m": 20,
  "within": {
   "400": {
-   "centre": 0.3978,
-   "line": 0.448,
-   "walk": 0.3095
+   "line": 0.2995,
+   "walk": 0.1493
   },
   "800": {
-   "centre": 0.7774,
-   "line": 0.8012,
-   "walk": 0.609
+   "line": 0.6911,
+   "walk": 0.4559
   },
   "1200": {
-   "centre": 0.9135,
-   "line": 0.9214,
-   "walk": 0.813
+   "line": 0.8801,
+   "walk": 0.6991
   }
  },
- "looks_near_ha": 2701,
- "median_detour": 1.41,
+ "looks_near_ha": 3304,
+ "of_that_800_to_1000": 0.564,
+ "median_detour": 1.4,
  "areas": [
   {
-   "area": "TANGLIN",
-   "ha": 464,
-   "line": 0.9319,
-   "walk": 0.5277
-  },
-  {
-   "area": "SEMBAWANG",
-   "ha": 392,
-   "line": 0.7039,
-   "walk": 0.3886
-  },
-  {
-   "area": "BUKIT TIMAH",
-   "ha": 1108,
-   "line": 0.6756,
-   "walk": 0.3725
-  },
-  {
-   "area": "HOUGANG",
-   "ha": 580,
-   "line": 0.7668,
-   "walk": 0.479
-  },
-  {
-   "area": "YISHUN",
-   "ha": 739,
-   "line": 0.7735,
-   "walk": 0.4893
-  },
-  {
-   "area": "NOVENA",
-   "ha": 480,
-   "line": 0.8396,
-   "walk": 0.578
-  },
-  {
-   "area": "JURONG WEST",
-   "ha": 490,
-   "line": 0.7017,
-   "walk": 0.4432
-  },
-  {
-   "area": "BUKIT BATOK",
-   "ha": 419,
-   "line": 0.7977,
-   "walk": 0.5418
+   "area": "ANG MO KIO",
+   "ha": 629.4,
+   "line": 0.669,
+   "walk": 0.4175
   },
   {
    "area": "BEDOK",
-   "ha": 1059,
-   "line": 0.964,
-   "walk": 0.7165
-  },
-  {
-   "area": "MARINE PARADE",
-   "ha": 246,
-   "line": 0.9809,
-   "walk": 0.7779
-  },
-  {
-   "area": "QUEENSTOWN",
-   "ha": 528,
-   "line": 0.9026,
-   "walk": 0.7011
-  },
-  {
-   "area": "JURONG EAST",
-   "ha": 258,
-   "line": 0.5497,
-   "walk": 0.3859
-  },
-  {
-   "area": "PASIR RIS",
-   "ha": 431,
-   "line": 0.3269,
-   "walk": 0.1696
-  },
-  {
-   "area": "PUNGGOL",
-   "ha": 390,
-   "line": 1.0,
-   "walk": 0.8484
-  },
-  {
-   "area": "ANG MO KIO",
-   "ha": 629,
-   "line": 0.8809,
-   "walk": 0.7322
-  },
-  {
-   "area": "WOODLANDS",
-   "ha": 511,
-   "line": 0.9136,
-   "walk": 0.7754
-  },
-  {
-   "area": "TAMPINES",
-   "ha": 661,
-   "line": 0.8531,
-   "walk": 0.7154
-  },
-  {
-   "area": "SERANGOON",
-   "ha": 555,
-   "line": 0.4446,
-   "walk": 0.3098
-  },
-  {
-   "area": "TOA PAYOH",
-   "ha": 372,
-   "line": 0.8695,
-   "walk": 0.738
-  },
-  {
-   "area": "BUKIT MERAH",
-   "ha": 502,
-   "line": 0.9037,
-   "walk": 0.7943
-  },
-  {
-   "area": "GEYLANG",
-   "ha": 359,
-   "line": 0.9695,
-   "walk": 0.8622
+   "ha": 1058.9,
+   "line": 0.9044,
+   "walk": 0.5679
   },
   {
    "area": "BISHAN",
-   "ha": 350,
-   "line": 0.9539,
-   "walk": 0.864
+   "ha": 350.4,
+   "line": 0.7379,
+   "walk": 0.5253
   },
   {
-   "area": "CHOA CHU KANG",
-   "ha": 324,
-   "line": 0.9484,
-   "walk": 0.8595
+   "area": "BUKIT BATOK",
+   "ha": 418.8,
+   "line": 0.6427,
+   "walk": 0.3807
+  },
+  {
+   "area": "BUKIT MERAH",
+   "ha": 502.1,
+   "line": 0.8696,
+   "walk": 0.5901
   },
   {
    "area": "BUKIT PANJANG",
-   "ha": 322,
-   "line": 0.9185,
-   "walk": 0.8301
+   "ha": 322.3,
+   "line": 0.9015,
+   "walk": 0.7781
+  },
+  {
+   "area": "BUKIT TIMAH",
+   "ha": 1107.8,
+   "line": 0.5644,
+   "walk": 0.3008
+  },
+  {
+   "area": "CHANGI",
+   "ha": 18.9,
+   "line": 0.0,
+   "walk": 0.0
+  },
+  {
+   "area": "CHOA CHU KANG",
+   "ha": 324.5,
+   "line": 0.8951,
+   "walk": 0.6841
   },
   {
    "area": "CLEMENTI",
-   "ha": 353,
-   "line": 0.4236,
-   "walk": 0.3354
+   "ha": 353.4,
+   "line": 0.3869,
+   "walk": 0.2139
+  },
+  {
+   "area": "DOWNTOWN CORE",
+   "ha": 11.5,
+   "line": 1.0,
+   "walk": 1.0
+  },
+  {
+   "area": "GEYLANG",
+   "ha": 359.2,
+   "line": 0.9637,
+   "walk": 0.8474
+  },
+  {
+   "area": "HOUGANG",
+   "ha": 580.0,
+   "line": 0.6542,
+   "walk": 0.3045
+  },
+  {
+   "area": "JURONG EAST",
+   "ha": 258.1,
+   "line": 0.468,
+   "walk": 0.2311
+  },
+  {
+   "area": "JURONG WEST",
+   "ha": 490.1,
+   "line": 0.5105,
+   "walk": 0.3118
   },
   {
    "area": "KALLANG",
-   "ha": 296,
+   "ha": 295.7,
+   "line": 0.9999,
+   "walk": 0.8704
+  },
+  {
+   "area": "MANDAI",
+   "ha": 10.7,
+   "line": 0.0,
+   "walk": 0.0
+  },
+  {
+   "area": "MARINA EAST",
+   "ha": 35.0,
+   "line": 0.5929,
+   "walk": 0.0
+  },
+  {
+   "area": "MARINA SOUTH",
+   "ha": 6.0,
    "line": 1.0,
-   "walk": 0.9483
+   "walk": 1.0
+  },
+  {
+   "area": "MARINE PARADE",
+   "ha": 246.0,
+   "line": 0.974,
+   "walk": 0.7735
+  },
+  {
+   "area": "MUSEUM",
+   "ha": 5.3,
+   "line": 1.0,
+   "walk": 1.0
+  },
+  {
+   "area": "NEWTON",
+   "ha": 73.2,
+   "line": 0.9934,
+   "walk": 0.6605
+  },
+  {
+   "area": "NOVENA",
+   "ha": 480.3,
+   "line": 0.6271,
+   "walk": 0.3039
+  },
+  {
+   "area": "ORCHARD",
+   "ha": 13.1,
+   "line": 1.0,
+   "walk": 1.0
+  },
+  {
+   "area": "OUTRAM",
+   "ha": 34.7,
+   "line": 1.0,
+   "walk": 0.9578
+  },
+  {
+   "area": "PASIR RIS",
+   "ha": 431.0,
+   "line": 0.221,
+   "walk": 0.1193
+  },
+  {
+   "area": "PAYA LEBAR",
+   "ha": 0.4,
+   "line": 0.0,
+   "walk": 0.0
+  },
+  {
+   "area": "PUNGGOL",
+   "ha": 390.4,
+   "line": 0.9247,
+   "walk": 0.7774
+  },
+  {
+   "area": "QUEENSTOWN",
+   "ha": 528.3,
+   "line": 0.7381,
+   "walk": 0.4602
+  },
+  {
+   "area": "RIVER VALLEY",
+   "ha": 95.3,
+   "line": 1.0,
+   "walk": 0.981
+  },
+  {
+   "area": "ROCHOR",
+   "ha": 42.3,
+   "line": 1.0,
+   "walk": 1.0
+  },
+  {
+   "area": "SEMBAWANG",
+   "ha": 392.3,
+   "line": 0.5165,
+   "walk": 0.3231
   },
   {
    "area": "SENGKANG",
-   "ha": 416,
+   "ha": 415.7,
+   "line": 0.9956,
+   "walk": 0.8861
+  },
+  {
+   "area": "SERANGOON",
+   "ha": 555.4,
+   "line": 0.4198,
+   "walk": 0.2895
+  },
+  {
+   "area": "SINGAPORE RIVER",
+   "ha": 24.3,
    "line": 1.0,
-   "walk": 0.9534
+   "walk": 1.0
+  },
+  {
+   "area": "SOUTHERN ISLANDS",
+   "ha": 50.5,
+   "line": 0.0,
+   "walk": 0.0
+  },
+  {
+   "area": "SUNGEI KADUT",
+   "ha": 148.9,
+   "line": 0.7166,
+   "walk": 0.1227
+  },
+  {
+   "area": "TAMPINES",
+   "ha": 661.1,
+   "line": 0.7622,
+   "walk": 0.4923
+  },
+  {
+   "area": "TANGLIN",
+   "ha": 464.1,
+   "line": 0.8104,
+   "walk": 0.354
+  },
+  {
+   "area": "TENGAH",
+   "ha": 193.2,
+   "line": 0.0075,
+   "walk": 0.0
+  },
+  {
+   "area": "TOA PAYOH",
+   "ha": 372.0,
+   "line": 0.8082,
+   "walk": 0.6113
+  },
+  {
+   "area": "WESTERN WATER CATCHMENT",
+   "ha": 49.7,
+   "line": 0.3309,
+   "walk": 0.0492
+  },
+  {
+   "area": "WOODLANDS",
+   "ha": 511.4,
+   "line": 0.8315,
+   "walk": 0.5244
+  },
+  {
+   "area": "YISHUN",
+   "ha": 739.2,
+   "line": 0.4554,
+   "walk": 0.262
   }
- ]
+ ],
+ "network_points": 1284676,
+ "exits": 624,
+ "exits_used": 622,
+ "exits_not_used": [
+  "GARDENS BY THE BAY MRT STATION Exit 2",
+  "MARINA BAY MRT STATION Exit 4"
+ ],
+ "no_path_within_gate": 1190,
+ "no_route": 787
 }

@@ -94,7 +94,7 @@ def validate(q):
         except (TypeError, ValueError):
             raise QueryError("gpr value must be a number")
         if not 0 <= v <= 30:
-            raise QueryError("gpr value out of range 0..30")
+            raise QueryError("the plot ratio must be 0 to 30")
         out["gpr"] = {"cmp": g["cmp"], "value": v}
     if q.get("near") is not None:
         n = q["near"]
@@ -108,7 +108,7 @@ def validate(q):
         except (TypeError, ValueError):
             raise QueryError("radius_m must be a number")
         if not MIN_RADIUS <= r <= MAX_RADIUS:
-            raise QueryError(f"radius_m must be {MIN_RADIUS}..{MAX_RADIUS}")
+            raise QueryError(f"the distance around a station must be {MIN_RADIUS} to {MAX_RADIUS} m")
         out["near"] = {"station": st, "radius_m": r}
     if q.get("access") is not None:
         a = q["access"]
@@ -120,7 +120,7 @@ def validate(q):
         except (TypeError, ValueError):
             raise QueryError("distance_m must be a number")
         if not MIN_ACCESS <= r <= MAX_ACCESS:
-            raise QueryError(f"distance_m must be {MIN_ACCESS}..{MAX_ACCESS}")
+            raise QueryError(f"the distance to a station must be {MIN_ACCESS} to {MAX_ACCESS} m")
         if "near" in out:
             raise QueryError("near one station and distance to the nearest station cannot be combined")
         out["access"] = {"cmp": a["cmp"], "distance_m": r} | ({"by": "walk"} if a.get("by") == "walk" else {})
@@ -134,7 +134,7 @@ def validate(q):
         if q.get("by") not in ("planning_area", "subzone"):
             raise QueryError("rank needs by: planning_area or subzone")
         if "subzone" in out or "near" in out or (q["by"] == "planning_area" and "planning_area" in out):
-            raise QueryError("rank compares planning areas of the island, or subzones of the island or one planning area")
+            raise QueryError("planning areas are compared for the whole island, and subzones for the island or for one planning area")
         out["by"] = q["by"]
         out["measure"] = q.get("measure") or "area"
         if out["measure"] not in ("area", "count"):
@@ -153,7 +153,7 @@ def validate(q):
         except (TypeError, ValueError):
             raise QueryError("limit must be an integer")
         if not 1 <= lim <= 500:
-            raise QueryError("limit must be 1..500")
+            raise QueryError("the number of rows must be 1 to 500")
         out["limit"] = lim
     if op == "list" and "island" in out and "limit" not in out:
         raise QueryError("a list for the whole island needs a number of parcels, e.g. the 20 largest")
@@ -194,7 +194,7 @@ def to_sql(q):
                 f"  WHERE station = {_s(n['station'])})\n")
     if "access" in q:
         a = q["access"]
-        where.append(f"walk_m {'<=' if a['cmp'] == 'within' else '>'} {a['distance_m']:g}  -- walk to the nearest station exit, worked out beforehand"
+        where.append(f"walk_m {'<=' if a['cmp'] == 'within' else '>'} {a['distance_m']:g}  -- walk to the nearest station exit, worked out beforehand; 99999 where there is no route"
                      if a.get("by") == "walk" else f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM mrt_stations AS s\n"
                      f"              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, {a['distance_m']:g}))")
     if q["op"] == "rank":
