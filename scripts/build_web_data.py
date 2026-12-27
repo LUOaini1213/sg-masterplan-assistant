@@ -14,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+from shapely.geometry import mapping
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
@@ -40,6 +42,27 @@ def ring(coords, x0, y0):
 def shape(g, x0, y0):
     parts = g.geoms if g.geom_type == "MultiPolygon" else [g]
     return [[ring(r.coords, x0, y0) for r in (p.exterior, *p.interiors)] for p in parts]
+
+
+def outlines(g, name, tolerance):
+    """Borders for the overview map, in degrees with five decimals (about a metre)."""
+    s = g.assign(geometry=g.geometry.simplify(tolerance)).to_crs(4326)
+
+    def rounded(c):
+        return [rounded(x) for x in c] if isinstance(c[0], (list, tuple)) else [round(c[0], 5), round(c[1], 5)]
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"name": n}, "geometry": {"type": x["type"], "coordinates": rounded(x["coordinates"])}}
+        for n, x in zip(s[name], (mapping(q) for q in s.geometry))]}
+
+
+def exams():
+    """The first run of every question set, for the page that says how the tool was tested."""
+    sets = [("eval_main_rules_first_run", "Two areas, known while the tool was built"), ("eval_heldout_rules_first_run", "Two areas, unseen"),
+            ("eval_island_rules_first_run", "Whole island, unseen"), ("eval_island2_rules_first_run", "Rankings, distances and totals, unseen")]
+    keys = ("n_answerable", "n_correct", "n_refusal_items", "n_refused")
+    read = {f: json.loads((ROOT / "results" / f"{f}.json").read_text(encoding="utf-8")) for f, _ in sets}
+    sql = json.loads((ROOT / "results" / "sql_duckdb.json").read_text(encoding="utf-8"))
+    return {"sets": [{"name": n} | {k: read[f][k] for k in keys} for f, n in sets], "sql": sql}
 
 
 def rule_book():
@@ -84,7 +107,10 @@ def main(out=ROOT / "web" / "public" / "data"):
             "areas": index, "subzones": subzones, "codes": codes, "gprs": gprs, "vintage": vocab.DATA_VINTAGE,
             "subzoneArea": dict(zip(d["subzones"].SUBZONE_N, d["subzones"].PLN_AREA_N)),
             "stations": [[s, round(g.x, 6), round(g.y, 6)] for s, g in zip(st.STATION, st.geometry)]}),
-        "table.json": write(out / "table.json", table), "shapes": total}
+        "table.json": write(out / "table.json", table), "shapes": total,
+        "areas.json": write(out / "areas.json", outlines(d["planning_areas"], "PLN_AREA_N", 12)),
+        "subzones.json": write(out / "subzones.json", outlines(d["subzones"], "SUBZONE_N", 8)),
+        "tests.json": write(out / "tests.json", exams())}
     for s in json.dumps(rule_book()), :
         assert not re.search(r"\(\?P<|\(\?i\)|\\A|\\Z", s), "a pattern that JavaScript cannot read"
     print({k: f"{v / 1e6:.1f} MB" for k, v in sizes.items()}, len(lu), "parcels")

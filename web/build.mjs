@@ -1,0 +1,12 @@
+import { cp, mkdir, rm } from "node:fs/promises";
+import { build } from "esbuild";
+
+const out = "dist";
+await rm(out, { recursive: true, force: true });
+await mkdir(out);
+await build({
+  entryPoints: { app: "src/app.ts", "map-worker": "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs" }, outdir: out, bundle: true, minify: true,
+  format: "esm", target: "es2022", legalComments: "linked", sourcemap: false,
+});
+await Promise.all([cp("src/index.html", `${out}/index.html`), cp("src/style.css", `${out}/style.css`), cp("node_modules/maplibre-gl/dist/maplibre-gl.css", `${out}/maplibre-gl.css`),
+  cp("public/data", `${out}/data`, { recursive: true, filter: (f) => !f.endsWith("parity.json") })]);

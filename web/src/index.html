@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the Plan: land use in Singapore, in plain English</title>
+<meta name="description" content="Ask about land use anywhere in Singapore in plain English. The answer comes with a map, a table and the query behind it. URA Master Plan 2025, 113,369 parcels, computed in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2z' fill='%23115e59'/></svg>">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#answer">Skip to the answer</a>
+<header>
+  <div>
+    <h1>Ask the Plan</h1>
+    <p>Land use anywhere in Singapore, in plain English. URA Master Plan 2025.</p>
+  </div>
+  <nav aria-label="Views">
+    <button type="button" data-view="ask" aria-pressed="true">Ask</button>
+    <button type="button" data-view="brief" aria-pressed="false">Area brief</button>
+    <button type="button" data-view="tests" aria-pressed="false">How good is it?</button>
+  </nav>
+</header>
+<main>
+  <div class="side">
+    <section id="ask">
+      <form id="form">
+        <label for="question">Your question</label>
+        <div class="row"><input id="question" autocomplete="off" spellcheck="false" maxlength="300" placeholder="e.g. Which planning area has the most park land?"><button type="submit">Ask</button></div>
+      </form>
+      <div id="examples" role="group" aria-label="Examples"></div>
+      <section id="answer" tabindex="-1" aria-live="polite"><p>Loading the plan&hellip;</p></section>
+      <section id="reading" hidden></section>
+      <section id="result"></section>
+      <section id="how"></section>
+    </section>
+    <section id="brief" hidden></section>
+    <section id="tests" hidden></section>
+  </div>
+  <div class="mapbox"><div id="map" role="region" aria-label="Map of the answer"></div><div id="legend"></div></div>
+</main>
+<footer>Personal project by Wenjie Luo, not a service of URA. Data: Master Plan 2025 and 2019 &copy; Urban Redevelopment Authority, station exits &copy; Land Transport Authority, both under the Singapore Open Data Licence. The plan shows what land may be used for, not what stands on it. <a href="https://github.com/LUOaini1213/sg-masterplan-assistant">Code and tests</a></footer>
+<noscript>This page needs JavaScript: it does the calculations on your own device.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
