@@ -128,7 +128,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results/mutation.json")
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--only", nargs="*", help="run these again and put their results into the stored file")
     a = ap.parse_args()
+    chosen = [m for m in MUTANTS if not a.only or m[0] in a.only]
     tmp = Path(tempfile.mkdtemp(prefix="sgmp_mut_"))
     try:
         for c in COPY:
@@ -163,9 +165,12 @@ def main():
             print(r["id"], r["status"], r["description"], flush=True)
             return r
         with ThreadPoolExecutor(a.jobs) as pool:
-            rows = list(pool.map(one, MUTANTS))
+            rows = list(pool.map(one, chosen))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    if a.only:
+        new = {r["id"]: r for r in rows}
+        rows = [new.get(r["id"], r) for r in json.loads((ROOT / a.out).read_text(encoding="utf-8"))["mutants"]]
     out = {"n_mutants": len(rows),
            "n_killed": sum(r["status"] == "killed" for r in rows),
            "n_survived": sum(r["status"] == "survived" for r in rows),

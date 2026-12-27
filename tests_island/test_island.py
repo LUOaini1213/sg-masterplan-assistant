@@ -11,6 +11,7 @@ import shapely
 
 from sgmp.cli import ask
 from sgmp.data import station_distance, walk_distance
+from sgmp.dsl import to_sql
 from sgmp.engine import execute
 from sgmp.parser_rules import norm, parse, unread
 from sgmp.scoring import score_item, summarise
@@ -248,6 +249,12 @@ def test_a_rank_adds_up_to_the_island():
     nowhere = json.loads((DATA_DIR / "MANIFEST.json").read_text(encoding="utf-8"))["parcels_in_no_planning_area"]
     n = execute({"op": "count", "island": True, "land_use": ["PARK"]}).value
     assert 0 <= n - r.table.parcels.sum() <= nowhere and list(r.table.area_m2) == sorted(r.table.area_m2, reverse=True)
+
+
+def test_the_sql_of_a_walk_is_the_right_way_round():
+    for cmp, sign in (("within", "<="), ("beyond", ">")):
+        sql = to_sql({"op": "count", "planning_area": "TANGLIN", "access": {"cmp": cmp, "distance_m": 800.0, "by": "walk"}})
+        assert f"walk_m {sign} 800 " in sql
 
 
 def test_the_walk_is_longer_than_the_line():

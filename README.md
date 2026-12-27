@@ -300,10 +300,10 @@ site review or a briefing.
 ## Engineering
 
 - Python with pinned `requirements.txt`; the tests run offline and need no LLM.
-- Mutation testing (`mutation/run_mutation.py`): 36 bugs planted one
+- Mutation testing (`mutation/run_mutation.py`): 50 bugs planted one
   at a time in a throw-away copy. First run: 27 of
   29 killed (`results/mutation_first_run.json`). Final:
-  35 of 36 killed (`results/mutation.json`).
+  49 of 50 killed (`results/mutation.json`).
   Between the runs one test was added (a buffer that overhangs the extract by a few percent
   must still warn). The survivor, M03, is an equivalent mutant: removing the
   explicit not-null check changes nothing because comparisons with a missing GPR are
@@ -347,6 +347,20 @@ site review or a briefing.
 | M34 | 'below 5 and over 3' turned round | killed |
 | M35 | 'Yishun Central subzone' also read as CENTRAL SUBZONE | killed |
 | M36 | area taken from the file, not from the shape | killed |
+| M37 | a walk answered with the straight line | killed |
+| M38 | 'on foot' dropped without a word | killed |
+| M39 | a minute of walking changed | killed |
+| M40 | 'more than 500 m from Bishan MRT' answered as within | killed |
+| M41 | '1,200 m' read as 200 m | killed |
+| M42 | other years answered with the figures of 2025 | killed |
+| M43 | 'more parks than Bedok' answered as parks in Bedok | killed |
+| M44 | 'the largest park' answered as the most parks | killed |
+| M45 | a station named like an area hides the area that was meant | killed |
+| M46 | unused numbers not named | killed |
+| M47 | no suggestion for a slip of the pen | killed |
+| M48 | the SQL shown for a walk is the wrong way round | killed |
+| M49 | a question about flats answered with land | killed |
+| M50 | a ranking by plot ratio answered by parcels | killed |
 
 - This README is generated from `results/`; `tests/test_readme.py` fails if it is stale or if
   the template contains a hand-typed number outside a short allow-list.
