@@ -11,9 +11,12 @@ Query (allow-listed, read-only):
 }
 
 Equivalent SQL:
+WITH around AS (  -- 400 m around BISHAN station (centre of its exits)
+  SELECT ST_Buffer(geom, 400, 16) AS buffer FROM mrt_stations
+  WHERE station = 'BISHAN')
 SELECT lu_desc, COUNT(*) AS parcels, SUM(ST_Area(ST_Intersection(geom, buffer))) AS area_m2
-FROM mp2025_landuse  -- EPSG:3414, metres
-WHERE ST_Intersects(geom, buffer)  -- buffer = 400 m around BISHAN MRT (centroid of its exits)
+FROM mp2025_landuse, around  -- EPSG:3414, metres
+WHERE ST_Intersects(geom, buffer)
 GROUP BY lu_desc ORDER BY area_m2 DESC
 
 Answer: 13 land-use codes, 50.18 ha in total

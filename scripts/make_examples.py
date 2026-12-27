@@ -3,11 +3,13 @@
 Writes docs/examples/<n>/{query.txt,table.csv,map.png} and results/examples.json.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+os.environ.setdefault("SGMP_DATA", "extract")  # these questions are about the two-area extract
 
 from sgmp.cli import ask  # noqa: E402
 from sgmp.render import summary_line, write_outputs  # noqa: E402

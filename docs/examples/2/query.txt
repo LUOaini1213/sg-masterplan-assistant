@@ -16,10 +16,13 @@ Query (allow-listed, read-only):
 }
 
 Equivalent SQL:
+WITH around AS (  -- 400 m around BISHAN station (centre of its exits)
+  SELECT ST_Buffer(geom, 400, 16) AS buffer FROM mrt_stations
+  WHERE station = 'BISHAN')
 SELECT SUM(ST_Area(ST_Intersection(geom, buffer))) AS area_m2
-FROM mp2025_landuse  -- EPSG:3414, metres
+FROM mp2025_landuse, around  -- EPSG:3414, metres
 WHERE lu_desc IN ('BUSINESS 1', 'BUSINESS 2', 'BUSINESS PARK')
-  AND ST_Intersects(geom, buffer)  -- buffer = 400 m around BISHAN MRT (centroid of its exits)
+  AND ST_Intersects(geom, buffer)
 
 Answer: 0 m2 (0.00 ha) across 0 parcels
 Units: area in square metres (m2) and hectares (ha), computed in SVY21 (EPSG:3414).

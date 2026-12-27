@@ -19,6 +19,15 @@ def features(name):
     return json.loads((EX / f"{name}.geojson").read_text(encoding="utf-8"))["features"]
 
 
+def island():
+    """Parcels and stations of data/island, read with pyarrow and shapely only."""
+    import pyarrow.parquet as pq
+    from shapely import from_wkb
+    d = {n: pq.read_table(ROOT / "data" / "island" / f"{n}.parquet").to_pylist() for n in ("landuse", "mrt_stations")}
+    parcels = [(p, from_wkb(p["geometry"])) for p in d["landuse"]]
+    return parcels, {p["STATION"]: from_wkb(p["geometry"]) for p in d["mrt_stations"]}
+
+
 def num(v):
     try:
         return float(v)

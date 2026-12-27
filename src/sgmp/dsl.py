@@ -36,7 +36,7 @@ def names():
 
 def _station_name(s):
     s = str(s).upper().strip()
-    for suffix in (" MRT STATION", " MRT", " STATION"):
+    for suffix in (" MRT STATION", " LRT STATION", " STATION", " MRT", " LRT"):
         if s.endswith(suffix):
             s = s[: -len(suffix)]
     return s.strip()
@@ -58,12 +58,12 @@ def validate(q):
     if q.get("planning_area") is not None:
         pa = str(q["planning_area"]).upper()
         if pa not in pas:
-            raise QueryError(f"planning area not in extract: {pa}")
+            raise QueryError(f"planning area not in the data: {pa}")
         out["planning_area"] = pa
     if q.get("subzone") is not None:
         sz = str(q["subzone"]).upper()
         if sz not in szs:
-            raise QueryError(f"subzone not in extract: {sz}")
+            raise QueryError(f"subzone not in the data: {sz}")
         out["subzone"] = sz
     if q.get("land_use") is not None:
         lu = q["land_use"]
@@ -91,7 +91,7 @@ def validate(q):
             raise QueryError("near must be {station, radius_m}")
         st = _station_name(n["station"])
         if st not in sts:
-            raise QueryError(f"station not in extract: {st}")
+            raise QueryError(f"station not in the data: {st}")
         try:
             r = float(DEFAULT_RADIUS if n.get("radius_m") is None else n["radius_m"])
         except (TypeError, ValueError):
@@ -100,7 +100,7 @@ def validate(q):
             raise QueryError(f"radius_m must be {MIN_RADIUS}..{MAX_RADIUS}")
         out["near"] = {"station": st, "radius_m": r}
     if not any(k in out for k in ("planning_area", "subzone", "near")):
-        raise QueryError("a planning area, subzone or MRT station in the extract is required")
+        raise QueryError("a planning area, subzone or MRT station is required")
     if q.get("sort") is not None:
         if op != "list" or q["sort"] not in SORTS:
             raise QueryError("sort only for list, one of area_desc/gpr_desc")
@@ -133,7 +133,7 @@ def to_sql(q):
         "total_area": f"SUM(ST_Area({geom})) AS area_m2",
         "breakdown": f"lu_desc, COUNT(*) AS parcels, SUM(ST_Area({geom})) AS area_m2",
     }[q["op"]]
-    where = []
+    where, head = [], ""
     if "planning_area" in q:
         where.append(f"planning_area = {_s(q['planning_area'])}")
     if "subzone" in q:
@@ -145,9 +145,11 @@ def to_sql(q):
                      "  -- non-numeric GPR (LND/EVA/SDP) excluded")
     if "near" in q:
         n = q["near"]
-        where.append(f"ST_Intersects(geom, buffer)  -- buffer = {n['radius_m']:g} m around "
-                     f"{n['station']} MRT (centroid of its exits)")
-    sql = f"SELECT {sel}\nFROM mp2025_landuse  -- EPSG:3414, metres"
+        where.append("ST_Intersects(geom, buffer)")
+        head = (f"WITH around AS (  -- {n['radius_m']:g} m around {n['station']} station (centre of its exits)\n"
+                f"  SELECT ST_Buffer(geom, {n['radius_m']:g}, 16) AS buffer FROM mrt_stations\n"
+                f"  WHERE station = {_s(n['station'])})\n")
+    sql = f"{head}SELECT {sel}\nFROM mp2025_landuse{', around' if head else ''}  -- EPSG:3414, metres"
     if where:
         sql += "\nWHERE " + "\n  AND ".join(where)
     if q["op"] == "breakdown":

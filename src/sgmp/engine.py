@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .data import load
+from .data import covered, load
 from .dsl import validate
 
 CMP = {
@@ -31,6 +31,11 @@ def execute(q):
         return Result(query=q)
     d = load()
     lu = d["landuse"]
+    buf = None
+    if "near" in q:
+        st = d["stations"]
+        buf = st.loc[st.STATION == q["near"]["station"]].geometry.iloc[0].buffer(q["near"]["radius_m"])
+        lu = lu.iloc[sorted(lu.sindex.query(buf, predicate="intersects"))]  # the spatial index, not 113,394 comparisons
     m = pd.Series(True, index=lu.index)
     if "planning_area" in q:
         m &= lu["PLN_AREA_N"] == q["planning_area"]
@@ -42,20 +47,14 @@ def execute(q):
         g = lu["GPR_NUM"].astype(float)
         m &= g.notna() & CMP[q["gpr"]["cmp"]](g, q["gpr"]["value"])
     sel = lu[m].copy()
-    buf = None
     warnings = []
     if "near" in q:
-        st = d["stations"]
-        pt = st.loc[st.STATION == q["near"]["station"]].geometry.iloc[0]
-        buf = pt.buffer(q["near"]["radius_m"])
-        sel = sel[sel.intersects(buf)].copy()
         sel["geometry"] = sel.geometry.intersection(buf)
         sel["AREA_M2"] = sel.geometry.area
-        covered = d["planning_areas"].geometry.union_all()
-        outside = buf.difference(covered).area / buf.area
+        outside = buf.difference(covered()).area / buf.area
         if outside > 0.001:
             warnings.append(f"{outside:.0%} of the {q['near']['radius_m']:g} m buffer lies outside "
-                            "the planning areas in this extract; land there is not counted.")
+                            "the planning areas in this data; land there is not counted.")
     cols = ["OBJECTID", "LU_DESC", "GPR", "PLN_AREA_N", "SUBZONE_N", "AREA_M2"]
     res = Result(query=q, buffer=buf, warnings=warnings)
     if q["op"] == "list":

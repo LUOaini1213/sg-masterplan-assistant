@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from .data import load  # noqa: E402
 from .dsl import to_sql  # noqa: E402
-from .vocab import COVERAGE, DATA_VINTAGE  # noqa: E402
+from .vocab import COVERAGE, DATA_VINTAGE, WHOLE_ISLAND  # noqa: E402
 
 
 def summary_line(res):
@@ -34,7 +34,7 @@ def query_text(question, res, parser_name):
              "GPR = gross plot ratio as zoned; LND/EVA/SDP/NA codes are not numeric.",
              "Near-station queries: a parcel counts if it touches the buffer; its area is "
              "only the part inside the buffer.",
-             f"Data: {DATA_VINTAGE}. Coverage: {', '.join(COVERAGE)} only.",
+             f"Data: {DATA_VINTAGE}. Coverage: {'all planning areas' if WHOLE_ISLAND else ', '.join(COVERAGE) + ' only'}.",
              "Parcels are assigned to a planning area/subzone by their representative point."]
     lines += [f"Warning: {w}" for w in res.warnings]
     return "\n".join(lines) + "\n"
