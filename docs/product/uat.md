@@ -4,11 +4,11 @@ For someone who has not seen the tool. About 25 minutes. The tester reads the ta
 
 | # | Task | Passes when | Automatic test |
 |---|---|---|---|
-| 1 | Find out which planning area has the most industrial land. | The user names Western Islands or, for Business 1 and 2 together, says which one was asked | `test_every_example_has_an_answer` |
+| 1 | Find out which planning area has the most Business 1 land, and which has the most industrial land. | The user names Geylang and Western Islands, and can say why they differ | `test_every_example_has_an_answer` |
 | 2 | How much residential land lies within 800 m of Novena station? | A figure in hectares, and the user can say that it is a straight line | `test_a_wrong_reading_can_be_changed` |
 | 3 | Type "residential land in Novena". You meant the station, not the planning area. Put it right. | The field "Where" is changed without help | `test_a_wrong_reading_can_be_changed` |
 | 4 | Ask what land in Bedok costs. | The user understands that the tool cannot know | `test_it_says_no_and_why` |
-| 5 | Ask for "casino sites in Tampines". Would you use this answer? | The user notices that "casino" was not used | `test_words_that_were_not_used_are_named` |
+| 5 | Ask for "private hotel sites in Tampines". Would you use this answer? | The user notices that "private" was not used | `test_words_that_were_not_used_are_named` |
 | 6 | Send a colleague the answer and the table. | Link and CSV both open | `test_the_evidence_and_the_table` |
 | 7 | Print a page about Punggol. | One readable page | `test_the_brief_of_every_planning_area` |
 | 8 | Do task 1 again on a phone. | Nothing runs off the screen | `test_a_phone` |

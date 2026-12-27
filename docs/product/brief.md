@@ -8,8 +8,9 @@ number may be made up. URA tried GPT-4 on planning questions in 2023 and found t
 **Idea.** Let words choose the query and let the plan data give the number. Show how the question was read, so
 that the person can correct it, and say no when the data cannot answer.
 
-**A first finding.** On the plan, 80% of the land for homes lies within 800 m of a station exit in a straight line. Along streets
-and paths it is 61%. About 2,700 ha look near and are not. In Tanglin the share falls from 93% to 53%.
+**A first finding.** Circles of 800 m around the station exits cover 69% of the land for homes. Along streets and paths, only 46%
+is within 800 m. About 3,300 ha look near on the map and are not. In Tanglin the share falls from 81% to 35%. Walks follow OpenStreetMap: missing covered
+walkways make the true walk shorter, missing fences and gates make it longer.
 
 **Users, assumed and not yet interviewed**
 
@@ -25,7 +26,7 @@ and paths it is 61%. About 2,700 ha look near and are not. In Tanglin the share 
 |---|---|
 | Answer in one sentence, with a map and a table | Done |
 | Show the reading as fields that can be changed | Done |
-| Refuse with a reason; name words that were not used | Done |
+| Refuse with a reason; name every word that was not used | Done |
 | Show the query in SQL and the source of the data | Done |
 | Work on a phone, without a login or an installation | Done |
 | One page about a planning area, to print | Done |
@@ -40,11 +41,11 @@ and paths it is 61%. About 2,700 ha look near and are not. In Tanglin the share 
 |---|---|---|
 | Unseen questions answered rightly at the first try | 85% | 112 of 140 (80%), four sets |
 | Questions it should refuse and does | 95% | 42 of 46 (91%) |
-| A wrong answer comes with a warning | 100% | 8 of 8 on the last set |
+| A wrong answer comes with a warning | 100% | 8 of 8 on the last set; a review then found dozens of others without one, and the parser was rewritten |
 | A wrong reading noticed by the user | 90% | Not measured: needs people |
 | Time to a figure, against GIS software | Half | Not measured: needs people |
 
-**First test with people.** Five officers, six questions each, two of which the tool misreads on purpose. Watch
+**First test with people.** Five officers, the eight tasks of the script each. In two of them (3 and 5) the tool needs their attention. Watch
 whether they notice, and whether they can put it right without help. Script: [uat.md](uat.md).
 
 **Risks.** See [ai-check.md](ai-check.md).

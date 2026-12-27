@@ -1,19 +1,18 @@
 # Sources
 
-All data retrieved on 2026-11-11 (SGT) through the data.gov.sg download API
+The two-area extract was retrieved on 2026-11-11 (SGT) and the whole island on 2026-12-27, through the data.gov.sg download API
 (`https://api-open.data.gov.sg/v1/public/api/datasets/<id>/poll-download`). SHA-256 of
-each full download is in `data/extract/MANIFEST.json`.
+each full download is in `data/extract/MANIFEST.json` and `data/island/MANIFEST.json`.
 
 | Layer | data.gov.sg dataset ID | Publisher | Last updated (per data.gov.sg) | Used for |
 |---|---|---|---|---|
 | Master Plan 2025 Land Use Layer | `d_a8c3546b26712e35021f3a681d0353ae` | URA | 2026-03-25 | parcels, LU_DESC, GPR |
 | Master Plan 2025 Planning Area Boundary (No Sea) | `d_2cc750190544007400b2cfd5d7f53209` | URA | 2025-12-29 | planning areas |
 | Master Plan 2019 Subzone Boundary (No Sea) (GEOJSON) | `d_8594ae9ff96d0c708bc2af633048edfb` | URA | 2021-09-10 | subzones |
-| LTA MRT Station Exit (GEOJSON) | `d_b39d3a0871985372d7e1637193335da5` | LTA | 2026-10-18 | station points |
+| LTA MRT Station Exit (GEOJSON) | `d_b39d3a0871985372d7e1637193335da5` | LTA | 2026-10-18 (extract), 2026-12-16 (island) | station points |
 
 The first three dates were corrected on 2026-12-23 from `lastUpdatedAt` in the metadata API. The
-MRT exit layer has been updated since the download (2026-12-16 on that check), so its row still
-shows the date noted at download.
+MRT exit layer was updated between the two downloads.
 
 Dataset pages: `https://data.gov.sg/datasets/<id>/view`.
 Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/metadata`.
@@ -28,7 +27,7 @@ Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/me
   access and linking to the licence. Attribution used here:
   *Contains information from Master Plan 2025 Land Use Layer, Master Plan 2025 Planning Area
   Boundary (No Sea), Master Plan 2019 Subzone Boundary (No Sea) and LTA MRT Station Exit,
-  accessed on 2026-11-11 from data.gov.sg, made available under the Singapore Open Data
+  accessed on 2026-11-11 and 2026-12-27 from data.gov.sg, made available under the Singapore Open Data
   Licence version 1.0 (https://data.gov.sg/open-data-licence).*
 - The metadata API returns no licence field; the licence statement was read from the
   rendered dataset page only.
@@ -67,16 +66,25 @@ SHA-256 of each file is in `data/island/MANIFEST.json`. The land-use layer and t
 used whole. Changes made to the data: broken shapes repaired, coordinates to 1 cm in SVY21, new stations named (the
 exit file has only codes such as CC30 for them), MRT and LRT exits of one station taken together.
 
-## Walking distances (`data/island/walk.parquet`)
+## Walking distances (`data/island/walk.parquet`, `results/walk.json`)
 
-Metres on foot from the edge of every parcel to the nearest station exit, made by `scripts/build_walk.py` from the
-walking network of [sg-bus-network-monitor](https://github.com/LUOaini1213/sg-bus-network-monitor) (OpenStreetMap,
-BBBike extract of 20 September 2026: 632,015 points) and the station exits above. A parcel is served by any path
-within 40 m of its edge; 3,026 parcels have none that close and start from the nearest path. No parcel is out of reach.
+The network comes from OpenStreetMap (BBBike extract of 20 September 2026) through `scripts/build_walk_network.py`: every way that
+people may walk on, with the shared foot and cycle paths and the park connectors, cut every 15 m so that a path can be joined
+anywhere. 1,284,676 points are connected. `scripts/build_walk.py` then works out two things:
 
-- **Check:** for all parcels the walk is at least as long as the straight line to the nearest exit
-  (`scripts/compare_walk.py`, which also writes `results/walk.json`).
-- **Limit:** OpenStreetMap lacks many covered walkways and paths through void decks, so the true walk can be shorter.
-  Fences and gates that are not mapped would make it longer.
-- **Licence:** © OpenStreetMap contributors. This file is a database derived from OpenStreetMap and is available under the
-  [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not under the MIT licence of the code.
+- **For each parcel** (`walk.parquet`): metres on foot, and in a straight line, from its edge to the nearest station exit. A
+  parcel is served by any point of a path within 40 m of its edge; 1,190 parcels have none that close and start from the nearest one. 787
+  parcels, most of them on islands, are more than 200 m from any path. They have no route (99999), which is beyond every distance.
+- **For the land** (`walk.json`): the same two distances from 350,958 points, one every 20 m on land for homes. A parcel can be large
+  and only partly near a station, so shares of land are taken from these points and not from parcels.
+
+622 of the 624 exits are within 80 m of a path and used for the walk. The two others are Marina Bay Exit 4 and Gardens by the Bay Exit 2.
+The file has four exits of Marina South, which was not open in December 2026.
+
+- **Checks:** no walk is shorter than the straight line to the same exits. The share of land inside the 800 m circles was worked out a second
+  time by cutting the parcels with the circles: 69% both ways. The first version left out the shared paths and counted whole parcels; a review
+  found both, and an independent calculation of 500 parcels agreed with the method. Nobody has walked the routes.
+- **Limits:** covered walkways and ways through void decks that OpenStreetMap lacks make the true walk shorter. Fences and gates that are
+  not mapped make it longer. Waiting at crossings is not counted.
+- **Licence:** © OpenStreetMap contributors. Both files, and the walking distances on the page and in its downloads, are derived from
+  OpenStreetMap and are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not under the MIT licence of the code.

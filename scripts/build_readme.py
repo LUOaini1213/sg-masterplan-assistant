@@ -37,7 +37,7 @@ def fmt(val, kind):
         val = val * 100
         return f"{val:.1f}%"
     if kind == "about":
-        return f"{round(val / 50) * 50:,}"
+        return f"{round(val / 100) * 100:,}"
     if kind == "whole_pct":
         return f"{val:.0%}"
     if kind == "ha":
@@ -85,9 +85,10 @@ def unseen(key):
 
 
 def walk_table(rows):
-    out = ["| Planning area | Land for homes | Near in a straight line | Near on foot |", "|---|---|---|---|"]
-    for r in _results("walk.json")["areas"][:int(rows)]:
-        out.append(f"| {r['area'].title()} | {r['ha']:,} ha | {r['line']:.0%} | {r['walk']:.0%} |")
+    out = ["| Planning area | Land for homes | Within 800 m in a straight line | Within 800 m on foot |", "|---|---|---|---|"]
+    big = sorted((r for r in _results("walk.json")["areas"] if r["ha"] >= 200), key=lambda r: r["walk"] - r["line"])
+    for r in big[:int(rows)]:
+        out.append(f"| {r['area'].title()} | {r['ha']:,.0f} ha | {r['line']:.0%} | {r['walk']:.0%} |")
     return "\n".join(out)
 
 
