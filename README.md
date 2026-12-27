@@ -13,7 +13,7 @@ table, and the query it ran so the planner can check it.
 
 - **Found, whole island:** of 40 new questions, written by a separate model session that had not seen the parser, it got
   35 right on its first, blind run, and refused all 10 that the data cannot answer. The SQL it
-  shows was run in a spatial database: 57 of 57 queries gave the tool's own answer.
+  shows was run in a spatial database: 59 of 59 queries gave the tool's own answer.
 - **Harder questions:** of 36 about rankings, whole-island totals and distances to the nearest station, 27 were
   right on the first, blind run, and 13 of 14 refusals. Most misses were rankings in other words.
 - **Found, two areas (earlier):** on a held-out set of 20 answerable questions, the rule-based
@@ -101,7 +101,7 @@ Going from two areas to all of them was mostly a matter of names:
   them their names. It also repairs the broken shapes in the land-use layer and lists what it did in
   `data/island/MANIFEST.json`.
 
-A query takes a median of 0.022 s on a laptop, because parcels near a station are found with a spatial index.
+A query takes a median of 0.025 s on a laptop, because parcels near a station are found with a spatial index.
 Set `SGMP_DATA=extract` for the two-area extract of the first version.
 
 ## How it works
@@ -161,7 +161,7 @@ Four question sets:
 | rules, first run | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.0 |
 | rules, first run (blind) | held-out | 70.0% | 14/20 | 14/20 | 0 | 83.3% (5/6) | 0.0 |
 | rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.001 |
-| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.001 |
+| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.002 |
 | llm:qwen3.5:4b, first run | main | 88.2% | 30/34 | 27/34 | 0 | 100.0% (14/14) | 7.007 |
 | llm:qwen3.5:4b, first run | held-out | 70.0% | 14/20 | 11/20 | 3 | 100.0% (6/6) | 7.96 |
 | rules, first run (blind) | island | 87.5% | 35/40 | 34/40 | 1 | 100.0% | |

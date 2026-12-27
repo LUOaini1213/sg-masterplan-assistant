@@ -9,7 +9,8 @@ A query is a JSON object with these keys and nothing else:
   near          {"station": name, "radius_m": 50..2000} (optional): only the land inside the circle counts
   access        {"cmp": "within"|"beyond", "distance_m": 100..5000} (optional): whole parcels, by the straight
                 line from the parcel's edge to the nearest MRT or LRT station (the centre of its exits);
-                "near an MRT station" without a distance means within 400 m
+                "near an MRT station" without a distance means within 400 m. With "by": "walk" it is the walk
+                along the streets to the nearest exit; a minute of walking is 80 m
   island        true: all of Singapore (optional)
   by            "planning_area" | "subzone" (rank only, required): the places to compare
   measure       "area" | "count" (rank only, optional): most land (default) or most parcels. "The most park land" and
@@ -111,8 +112,9 @@ def validate(q):
         out["near"] = {"station": st, "radius_m": r}
     if q.get("access") is not None:
         a = q["access"]
-        if not isinstance(a, dict) or set(a) != {"cmp", "distance_m"} or a["cmp"] not in ("within", "beyond"):
-            raise QueryError("access must be {cmp: within or beyond, distance_m}")
+        if not isinstance(a, dict) or not {"cmp", "distance_m"} <= set(a) <= {"cmp", "distance_m", "by"} or a["cmp"] not in ("within", "beyond") \
+                or a.get("by", "line") not in ("line", "walk"):
+            raise QueryError("access must be {cmp: within or beyond, distance_m, by: line or walk}")
         try:
             r = float(a["distance_m"])
         except (TypeError, ValueError):
@@ -121,7 +123,7 @@ def validate(q):
             raise QueryError(f"distance_m must be {MIN_ACCESS}..{MAX_ACCESS}")
         if "near" in out:
             raise QueryError("near one station and distance to the nearest station cannot be combined")
-        out["access"] = {"cmp": a["cmp"], "distance_m": r}
+        out["access"] = {"cmp": a["cmp"], "distance_m": r} | ({"by": "walk"} if a.get("by") == "walk" else {})
     if q.get("island") is not None:
         if q["island"] is not True or any(k in out for k in ("planning_area", "subzone", "near")):
             raise QueryError("island must be true and stands alone")
@@ -192,7 +194,8 @@ def to_sql(q):
                 f"  WHERE station = {_s(n['station'])})\n")
     if "access" in q:
         a = q["access"]
-        where.append(f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM mrt_stations AS s\n"
+        where.append(f"walk_m {'<=' if a['cmp'] == 'within' else '>'} {a['distance_m']:g}  -- walk to the nearest station exit, worked out beforehand"
+                     if a.get("by") == "walk" else f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM mrt_stations AS s\n"
                      f"              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, {a['distance_m']:g}))")
     if q["op"] == "rank":
         where.append(f"{q['by']} <> ''  -- a few parcels lie in none")

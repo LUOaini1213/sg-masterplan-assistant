@@ -36,6 +36,13 @@ def station_distance():
 
 
 @lru_cache(maxsize=1)
+def walk_distance():
+    """Metres on foot from the edge of each parcel to the nearest station exit (scripts/build_walk.py)."""
+    w = pd.read_parquet(DATA_DIR / "walk.parquet").set_index("OBJECTID").WALK_M
+    return load()["landuse"].OBJECTID.map(w)
+
+
+@lru_cache(maxsize=1)
 def load():
     lu = _read("landuse")
     lu["GPR_NUM"] = [gpr_number(v) for v in lu["GPR"]]

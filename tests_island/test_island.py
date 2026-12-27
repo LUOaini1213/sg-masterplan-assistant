@@ -10,6 +10,7 @@ import pytest
 import shapely
 
 from sgmp.cli import ask
+from sgmp.data import station_distance, walk_distance
 from sgmp.engine import execute
 from sgmp.parser_rules import norm, parse, unread
 from sgmp.scoring import score_item, summarise
@@ -198,7 +199,13 @@ FAR, B2 = {"cmp": "beyond", "distance_m": 800.0}, ["BUSINESS 2"]
     ("which planning areas have business park land?",
      {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": ["BUSINESS PARK"]}),
     ("residential land within walking distance of an MRT station in Bishan",
-     {"op": "list", "planning_area": "BISHAN", "land_use": R, "access": {"cmp": "within", "distance_m": 400.0}}),
+     {"op": "list", "planning_area": "BISHAN", "land_use": R, "access": {"cmp": "within", "distance_m": 400.0, "by": "walk"}}),
+    ("residential land in Tanglin more than 800 m on foot from an MRT station, in ha",
+     {"op": "total_area", "planning_area": "TANGLIN", "land_use": R, "access": {"cmp": "beyond", "distance_m": 800.0, "by": "walk"}}),
+    ("How many residential parcels in Yishun are within a 10-minute walk of a station?",
+     {"op": "count", "planning_area": "YISHUN", "land_use": R, "access": {"cmp": "within", "distance_m": 800.0, "by": "walk"}}),
+    ("which planning area has the most residential land more than a 15 minute walk from the nearest MRT station?",
+     {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": R, "access": {"cmp": "beyond", "distance_m": 1200.0, "by": "walk"}}),
     ("20 largest white sites island-wide", {"op": "list", "island": True, "land_use": ["WHITE"], "sort": "area_desc", "limit": 20}),
     ("land use breakdown for the whole of Singapore", {"op": "breakdown", "island": True}),
 ])
@@ -212,6 +219,7 @@ def test_it_reads_questions_about_the_whole_island(q, want):
     "what percentage of Bedok is residential?",
     "average plot ratio in Queenstown",
     "homes far from an MRT station in Tuas",
+    "residential land within a 10-minute walk of Novena MRT",
     "residential land in Bedok more than 90 km from an MRT station",
     "which subzone near Bedok MRT has the most parks?",
     "which subzone in Tampines has the most homes?",
@@ -235,3 +243,11 @@ def test_a_rank_adds_up_to_the_island():
     nowhere = json.loads((DATA_DIR / "MANIFEST.json").read_text(encoding="utf-8"))["parcels_in_no_planning_area"]
     n = execute({"op": "count", "island": True, "land_use": ["PARK"]}).value
     assert 0 <= n - r.table.parcels.sum() <= nowhere and list(r.table.area_m2) == sorted(r.table.area_m2, reverse=True)
+
+
+def test_the_walk_is_longer_than_the_line():
+    """The line goes to the middle of a station's exits, so close to a large station the walk can be the shorter one."""
+    line, walk = station_distance(), walk_distance()
+    assert walk.notna().all() and (walk > line - 350).all()
+    far = line > 500
+    assert 1.2 < (walk[far] / line[far]).median() < 1.6 and (walk[far] < line[far]).mean() < 0.03

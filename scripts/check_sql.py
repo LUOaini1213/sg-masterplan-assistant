@@ -11,12 +11,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
-from sgmp.data import load  # noqa: E402
+from sgmp.data import load, walk_distance  # noqa: E402
 from sgmp.dsl import to_sql, validate  # noqa: E402
 from sgmp.engine import execute  # noqa: E402
 
 TABLES = """
-CREATE TABLE mp2025_landuse (objectid integer PRIMARY KEY, lu_desc text NOT NULL, gpr text, gpr_numeric double precision,
+CREATE TABLE mp2025_landuse (objectid integer PRIMARY KEY, lu_desc text NOT NULL, gpr text, gpr_numeric double precision, walk_m double precision,
                              planning_area text NOT NULL, subzone text NOT NULL, geom {geom} NOT NULL);
 CREATE TABLE mrt_stations (station text PRIMARY KEY, geom {geom} NOT NULL);
 """
@@ -43,14 +43,16 @@ QUERIES = [
     {"op": "count", "subzone": "SELETAR HILLS", "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 1000}},
     {"op": "breakdown", "planning_area": "TUAS", "access": {"cmp": "beyond", "distance_m": 1500}},
     {"op": "breakdown", "island": True},
+    {"op": "total_area", "planning_area": "TANGLIN", "land_use": ["RESIDENTIAL"], "access": {"cmp": "within", "distance_m": 800, "by": "walk"}},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 800, "by": "walk"}},
     {"op": "list", "island": True, "land_use": ["WHITE"], "sort": "area_desc", "limit": 20},
 ]
 
 
 def rows():
-    lu = load()["landuse"]
+    lu, walk = load()["landuse"], [None if x != x else float(x) for x in walk_distance()]
     num = [None if x != x else float(x) for x in lu.GPR_NUM.astype(float)]
-    return list(zip(lu.OBJECTID.astype(int).tolist(), lu.LU_DESC, lu.GPR, num, lu.PLN_AREA_N, lu.SUBZONE_N, lu.geometry.to_wkb()))
+    return list(zip(lu.OBJECTID.astype(int).tolist(), lu.LU_DESC, lu.GPR, num, walk, lu.PLN_AREA_N, lu.SUBZONE_N, lu.geometry.to_wkb()))
 
 
 def stations():
@@ -64,7 +66,7 @@ def duckdb_run():
     con = duckdb.connect()
     con.execute("LOAD spatial")
     con.execute(TABLES.format(geom="geometry"))
-    names = ["objectid", "lu_desc", "gpr", "gpr_numeric", "planning_area", "subzone", "wkb"]
+    names = ["objectid", "lu_desc", "gpr", "gpr_numeric", "walk_m", "planning_area", "subzone", "wkb"]
     lu = pd.DataFrame(rows(), columns=names)  # noqa: F841  (read by the next statement)
     st = pd.DataFrame(stations(), columns=["station", "wkb"])  # noqa: F841
     con.execute("INSERT INTO mp2025_landuse SELECT * REPLACE (ST_GeomFromWKB(wkb) AS wkb) FROM lu")

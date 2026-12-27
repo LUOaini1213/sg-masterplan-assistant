@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .data import covered, load, station_distance
+from .data import covered, load, station_distance, walk_distance
 from .dsl import validate
 
 CMP = {
@@ -38,7 +38,8 @@ def execute(q):
         lu = lu.iloc[sorted(lu.sindex.query(buf, predicate="intersects"))]  # the spatial index, not 113,394 comparisons
     m = pd.Series(True, index=lu.index)
     if "access" in q:
-        near_one = station_distance().loc[lu.index] <= q["access"]["distance_m"]
+        far = walk_distance() if q["access"].get("by") == "walk" else station_distance()
+        near_one = far.loc[lu.index] <= q["access"]["distance_m"]
         m &= near_one if q["access"]["cmp"] == "within" else ~near_one
     if "planning_area" in q:
         m &= lu["PLN_AREA_N"] == q["planning_area"]

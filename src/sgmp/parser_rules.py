@@ -60,11 +60,14 @@ DISTANCE = NUM + r"\s*(km|kilometres?|kilometers?|m|metres?|meters?)\b"
 # "an MRT station", "the nearest station", "any MRT or LRT station": no station in particular
 _RAIL_WORDS = r"(?:(?:mrt|lrt|train|rail|or|and)\s+)*(?:stations?|mrts?|lrts?)\b"
 ANY_STATION = r"(?:(?:any|an|a|the|its|their|nearest|closest)\s+)*" + _RAIL_WORDS
+ON_FOOT = r"(?:\s+(?:away\s+)?(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot))?"
+MINUTES = r"\b(?:an?\s+)?(\d+)\s*min(?:ute)?s?(?:\s+of)?\s+(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot)\b"
+METRES_A_MINUTE = 80
 ACCESS = [
     ("beyond", r"\b(?:more than|over|further than|farther than|greater than|beyond|at least|outside(?: of)?|not within)\s+"
-     + DISTANCE + r"\s+(?:away\s+)?(?:of|from)\s+" + ANY_STATION),
+     + DISTANCE + ON_FOOT + r"\s+(?:away\s+)?(?:of|from|to)\s+" + ANY_STATION),
     ("within", r"\b(?:within|less than|under|at most|up to|no more than|not more than|no further than|inside)\s+"
-     + DISTANCE + r"\s+(?:walk\s+)?(?:of|from|to)\s+" + ANY_STATION),
+     + DISTANCE + ON_FOOT + r"\s+(?:of|from|to)\s+" + ANY_STATION),
 ]
 NEAR_ANY = (r"\b(?:(?:within\s+)?walking distance|near|close to|next to|around)\s+(?:of\s+|to\s+|from\s+)?"
             r"(?:any|an|a|the nearest|the closest)\s+" + _RAIL_WORDS)
@@ -102,7 +105,7 @@ PLAIN = set("""a about all altogether an and any are area areas around as at ava
     which with within would you your zone zoned zones zoning ha hello hi thanks thank under over above below least most more less
     higher lower greater exactly equal gross planning marked designated classed currently now include including altogether sum
     planning subzones town towns district districts rank compare most nearest closest any away further farther than island singapore
-    wide whole entire throughout country walk train rail measured lie lies lying contain contains
+    wide whole entire throughout country walk train rail measured minute minutes foot lie lies lying contain contains
     combined overall only just every first types type kinds kind different every walk walking place places space across whole distance radius minimum min""".split())
 
 
@@ -153,6 +156,7 @@ def unread(question):
     """Words of the question that did not go into the query and that may have been a condition."""
     pas, szs, sts = names()
     n = norm(question)
+    n = re.sub(MINUTES, "800 m walk", n)
     for p in (*(p for _, p in ACCESS), NEAR_ANY):
         n = re.sub(p, " ", n)
     rest = _places_in(n, set(ALL_PLANNING_AREAS) | pas | szs - {"PARK", "PORT"} | sts)[1].replace("&", "and")
@@ -168,16 +172,20 @@ def parse(question):
         if re.search(p, raw if p in (r";", r"--") else t):
             return refuse("read-only assistant: this looks like a request to change data or run code")
     access = None
+    if re.search(MINUTES, norm(question)):  # "a 10-minute walk" is 800 m on foot
+        t = question = re.sub(MINUTES, lambda m: f"{int(m.group(1)) * METRES_A_MINUTE} m walk", norm(question))
     for cmp, p in ACCESS:
         m = re.search(p, norm(question))
         if m:
             access = {"cmp": cmp, "distance_m": float(m.group(1)) * (1000 if m.group(2).startswith("k") else 1)}
+            if re.search(r"\b(?:walk\w*|foot)\b", m.group(0)):
+                access["by"] = "walk"
             question = norm(question)[:m.start()] + " " + norm(question)[m.end():]  # read; the rest is read without it
             t = question
             break
     m = None if access else re.search(NEAR_ANY, norm(question))
     if m:
-        access = {"cmp": "within", "distance_m": float(DEFAULT_RADIUS)}
+        access = {"cmp": "within", "distance_m": float(DEFAULT_RADIUS)} | ({"by": "walk"} if "walking" in m.group(0) else {})
         t = question = norm(question)[:m.start()] + " " + norm(question)[m.end():]
     pas, szs, sts = names()
     n = norm(question)
@@ -207,6 +215,9 @@ def parse(question):
     kind = re.search(r"\b" + PLACE_KIND + r"\b", _places_in(kinds, names_all)[1])
     rank = kind.group(0) if kind and any(re.search(p, kinds) for p in RANK) else None
     st = _station(body, sts)
+    if st and re.search(r"\b(?:walk\w*|foot)\b", rest):
+        return refuse("a walk can be measured to the nearest station, not to a named one: ask for a distance around it, "
+                      "such as 'within 800 m of Novena MRT'")
     if st:
         m = re.search(DISTANCE, t)
         radius = DEFAULT_RADIUS

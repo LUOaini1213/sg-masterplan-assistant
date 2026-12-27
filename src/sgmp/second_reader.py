@@ -102,6 +102,8 @@ def read(question, model=MODEL, timeout=180):
         q.pop("reason", None)
     if q.get("op") != "rank" and any(k in q for k in ("near", "planning_area", "subzone")):
         q.pop("island", None)  # a named place is narrower than the island
+    if q.get("op") == "rank" and "planning_area" not in q:
+        q["island"] = True  # places are compared across the island unless one is named
     if q.get("op") != "list":
         q.pop("sort", None)  # has no meaning there
     if "near" in q:  # "near Novena MRT" names one place, not the planning area as well

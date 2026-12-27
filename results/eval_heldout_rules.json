@@ -10,7 +10,7 @@
  "parser": "rules",
  "question_set": "heldout",
  "area_rtol": 0.001,
- "median_seconds_per_question": 0.001,
+ "median_seconds_per_question": 0.002,
  "outcomes": [
   {
    "id": "H01",
