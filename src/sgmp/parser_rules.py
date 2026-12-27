@@ -21,7 +21,7 @@ UNSAFE = [
 ]
 OUT_OF_SCOPE = [
     r"\bprices?\b", r"\bpsf\b", r"\bcosts?\b", r"\brents?\b", r"\bown(s|er|ers|ership)?\b",
-    r"\bpopulation\b", r"\bresidents\b", r"\bweather\b", r"\btraffic\b", r"\bforecast\b",
+    r"\bpopulation\b", r"\bresidents\b", r"\bweather\b", r"\btraffic\b(?! (?:impact|study|studies|assessment|survey|report)\b)", r"\bforecast\b",
     r"\bwill\b", r"\bnext master plan\b", r"\b20[3-9]\d\b", r"\btenants?\b", r"\bvaluation\b",
     r"\btransactions?\b", r"\bworth\b", r"\bvalued?\b", r"\b(?:building )?heights?\b", r"\b(?:tall|taller|tallest|storeys|floors)\b|\b\d+ storey\b",
     r"\b(?:gross )?floor (?:areas?|spaces?)\b|\bgfa\b", r"\bbus (?:stops?|services?|routes?|lanes?)\b",
@@ -63,7 +63,10 @@ CMP_WORDS = (r"(?:at least|at most|no less than|no more than|up to|over|above|un
              r"(?:more|less|greater|higher|lower|larger|bigger|smaller) than|[<>]=?)")
 # Other spellings of the same question. Applied first, in this order, to the question in lower case.
 TIDY = [
-    (r"\bno\.? of\b", "number of"), (r"\bresi\b", "residential"),
+    (r"\bno\.? of\b", "number of"), (r"\bresi\b", "residential"), (r"\bagri\b", "agriculture"), (r"\bsg\b", "singapore"),
+    (r"\b((?:mrt|lrt|train)(?: station)?|station) exits?\b", r"\1"),
+    (r"\bnear (?:(?:an?|any|the) )?(?:mrt|lrt|train)?(?: ?stations?)? ?[(,] ?within (\d+(?:\.\d+)? ?k?m)\b\)?", r"within \1 of a station"),
+    (r"\b(within|under|less than|more than|over|beyond) an? (?=\d+(?:\.\d+)?[ -]?(?:m|km|met(?:re|er)s?|kilomet(?:re|er)s?)\b)", r"\1 "),
     (r"['`\u2018\u2019]", ""),
     (r"\b(?:can|could|would|will) you(?: please)?\b|\b(?:can|could|may) i (?:please )?(?:see|get|have|know)\b|\bi(?:d| would)? (?:like|want|need) (?:to (?:see|know|have|get|find)|the|a list of)\b", " "),
     (r"(?<![\d.])\.(?=\d)", "0."), (r"\bmix(?:ed)?[- ]?use\b", "mixed use"), (r"\bparklands?\b", "park land"),
@@ -199,7 +202,7 @@ ACCESS = [
 NEAR_ANY = (r"\b(?:(?:within\s+)?walking distance|near|close to|next to|around)\s+(?:of\s+|to\s+|from\s+)?"
             r"(?:(?:any|an|a|the nearest|the closest)\s+" + _RAIL_WORDS + r"|" + _RAIL_WORDS + r"(?=\s+in\b|\s*[?.,]*$))")
 # A name of a place with one of these is the name of a road or a building: "Orchard Road", "Bishan Park"
-THING = (r"(?:(?:road|street|avenue|boulevard|drive|lane|crescent)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|space|use))|(?:town\s+|community\s+|general\s+)?"
+THING = (r"(?:general hospital\b|(?:road|street|avenue|boulevard|drive|lane|crescent)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|space|use))|(?:town\s+|community\s+|general\s+)?"
          r"(?:business park|science park|industrial park|industrial estate|park|mall|plaza|church|temple|mosque|stadium|hospital|polyclinic|clinic|hotel|airport|"
          r"school|kindergarten|university|library|cemetery|golf course|market)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|space|use)))")
 USE_ROAD = r"\b(?:beach|airport|university|church|temple|mosque|hospital|school|port|park|cemetery|farm|factory|market)\s+(?:road|street|avenue|boulevard|drive|lane|crescent|way|terrace|view)\b"
@@ -213,6 +216,7 @@ _LAND_USES = r"(?:land ?uses?|zonings?|zones?|(?:types?|kinds?|sorts?) of (?:lan
 # The question is about the uses, not about the parcels: "the top 3 land uses in Tampines"
 ASKED_USE = (r"\b(?:which|what|how many|each|every|per|by|main|largest|biggest|most common|commonest|dominant|top|list|different)\s+"
              r"(?:(?:is|are|the|of|different|main|largest|biggest|most common|top|\d+)\s+)*" + _LAND_USES
+             + r"|\bwhat(?:s| is| are)?\b.*\b(?:zoned|used|planned)\s*(?:for|as)?(?=\s*(?:$|[?,.;]|(?:around|in|near|within|at|use|say)\b))"
              + r"|\bwhat\b.*\b(?:mostly|mainly|largely|generally|primarily)\s+(?:zoned|used|planned)\b")
 GPR = r"(?:gross\s+)?(?:gpr|plot ratio)s?"
 GPR_CMPS = [("at least", ">="), ("no less than", ">="), ("minimum of", ">="), ("minimum", ">="), ("min of", ">="), ("min", ">="),
@@ -235,7 +239,7 @@ ORDINAL = r"\b(?:\d*(?:2nd|3rd|1st)|\d+th|second|third|fourth|fifth)\b"
 
 # Words that carry no condition. Any other word that was not used is named in the answer, so that
 # "cemetery land" can never again be answered with all the land without a word about it.
-HARMLESS = set("""a about aside set actually ah all also altogether am an and any are as at be been being classed code codes contain containing contains count counted course
+HARMLESS = set("""a about aside set brief enough taken writing actually ah all also altogether am an and any are as at be been being classed code codes contain containing contains count counted course
     courses covered dear designated do does down eh every everything find for found from get give given got ha has have having hectare hectares hello help hey hi
     how i id if ill im in include included including into is it its just kindly know lah let lets like listed located look lot lots lying m m2 make makes many marked master
     me much must my of ok okay on one or our overall parcel parcels plan planned planning please pls plot plots say see show shown site sites so some sqm tell
@@ -497,7 +501,7 @@ def read(question):
         return no(NOT_PLACES)
     if re.search(BESIDE_USE, named):
         return no(STATIONS_ONLY)
-    q = {"access": access} if access else {}
+    q, assumed = {"access": access} if access else {}, None
     island = bool(re.search(ISLAND, rest))
     # "the Bukit Merah planning area", "Cecil subzone": a label, not a kind of place to compare
     kind = re.search(RANK_KIND, kinds)
@@ -547,8 +551,11 @@ def read(question):
         if only:  # "B1 sites in Ubi"
             return no(f"{only.title()} is only the name of a station here: ask for land around it, such as 'within 400 m of {only.title()} MRT'")
         meant = _meant(rest, pas | szs | sts)
-        return no("please name a planning area, subzone or MRT station" + (", or add 'in Singapore' (buildings are not in the data by name)" if WHOLE_ISLAND else " in the extract")
-                  + (f". Did you mean {meant.title()}?" if meant else ""))
+        assumed = ("please name a planning area, subzone or MRT station" + (", or add 'in Singapore' (buildings are not in the data by name)" if WHOLE_ISLAND else " in the extract")
+                   + (f". Did you mean {meant.title()}?" if meant else ""))
+        if not WHOLE_ISLAND or meant:
+            return no(assumed)
+        q["island"] = True  # if every other word is understood; see step 6
     # one place per query: a second one is refused, not dropped
     if places - {norm(x) for x in (pa, st, q.get("subzone")) if x}:
         return no(ONE_PLACE)
@@ -580,7 +587,7 @@ def read(question):
     if rank and (asked_gpr or by_gpr):
         return no("places can be ranked by land or by number of parcels, not by plot ratio")
     if asked_gpr and not re.search(r"\b(?:parcels?|plots?|sites?)\b|\b" + USE, re.sub(r"\b" + GPR + r"\b", " ", g)):
-        return no(ONE_LIMIT + ", or ask for the 'highest plot ratio'")  # "what is the plot ratio of Bukit Merah?"
+        return no(assumed or ONE_LIMIT + ", or ask for the 'highest plot ratio'")  # "what is the plot ratio of Bukit Merah?"
     if asked_gpr and "gpr" not in q and re.search(HAS_GPR, g):
         return no(ONE_LIMIT)  # "plots that have a plot ratio"
     clean = re.sub(r"(?:" + CMP_WORDS + r"|\b(?:within|up to|no more than|no further than))?\s*" + DISTANCE, " ", g)
@@ -696,6 +703,9 @@ def read(question):
             q["op"] = "list"
             if m:
                 q["limit"] = int(m.group(1))
+    first20 = q["op"] == "list" and "island" in q and "limit" not in q and (sort or assumed)
+    if first20:  # "the biggest white sites in Singapore"
+        q |= {"sort": q.get("sort", "area_desc"), "limit": 20}
     try:
         q = validate(q)
     except QueryError as e:
@@ -716,6 +726,8 @@ def read(question):
         if not (float(w) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", w) and w != "2025" else w in HARMLESS or w in TODAY or w in used or w in big):
             out.append(w)
 
+    if assumed and (out or not (lus or access)):  # "what is the plot ratio of Plaza Singapura?"
+        return no(assumed)
     rest_text += "".join(f" {w} land" for w in odd)
     if not lus:  # "vacant land", "EC sites", "how much parking": all the land is not an answer to that
         for w in out:
@@ -724,6 +736,10 @@ def read(question):
 
     # 7. What a careful reader should know
     notes = [f"Read '{a}' as '{b}'." for a, b in slips]
+    if assumed:
+        notes.append("No place was named, so this is about all of Singapore.")
+    if first20:
+        notes.append("The 20 largest are listed. For the number of all, ask 'how many'." if q["sort"] == "area_desc" else "The first 20 are listed.")
     if re.match(r"\W*(?:and\b|what about\b|how about\b|ok(?:ay)? now\b)", n):
         notes.append("Each question is read on its own: the one before is not kept.")
     if st and not re.search(r"\b" + RAIL + r"\b", body) or st and not re.search(DISTANCE, n) and not re.search(CLOSE_TO, n) and not re.search(r"\bat\b", n):

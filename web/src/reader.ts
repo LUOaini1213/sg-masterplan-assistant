@@ -240,9 +240,11 @@ export class Reader {
     if (r.ABOUT_PLACES.some((p) => has(p, kinds))) return no(r.NOT_PLACES);
     if (has(r.BESIDE_USE, named)) return no(r.STATIONS_ONLY);
     const q: Query = { op: "list" };
+    let assumed = "";
     if (access) q.access = access;
     const island = has(r.ISLAND, rest);
     const kind = kinds.match(re(r.RANK_KIND));
+    let first20 = false;
     let rank = kind && r.RANK.some((p) => has(p, kinds)) ? kind[0] : undefined;
     const usesAsked = has(r.ASKED_USE, named);
     if (!rank && has(`\\b(?:which|what)\\s+(?:\\d+\\s+)?${r.PLACE_ONLY}\\b`, kinds)) return no(r.NOT_PLACES);        // "which subzones are only industrial?"
@@ -270,7 +272,9 @@ export class Reader {
       const only = stations.filter((s) => places.has(norm(s))).sort(longest)[0];
       if (only) return no(`${title(only)} is only the name of a station here: ask for land around it, such as 'within 400 m of ${title(only)} MRT'`);  // "B1 sites in Ubi"
       const meant = this.meant(rest, everything);
-      return no(`please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name)${meant ? `. Did you mean ${title(meant)}?` : ""}`);
+      assumed = `please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name)${meant ? `. Did you mean ${title(meant)}?` : ""}`;
+      if (meant) return no(assumed);
+      q.island = true;                                                                                       // if every other word is understood; see step 6
     }
     const used = new Set([pa, st, q.subzone].filter((x) => x !== undefined).map(norm));
     if ([...places].some((p) => !used.has(p))) return no(r.ONE_PLACE);
@@ -297,7 +301,7 @@ export class Reader {
     }
     const byGpr = has(r.BY_GPR, g), askedGpr = has(`\\b${r.GPR}\\b`, g) && !byGpr;
     if (rank && (askedGpr || byGpr)) return no("places can be ranked by land or by number of parcels, not by plot ratio");
-    if (askedGpr && !has(`\\b(?:parcels?|plots?|sites?)\\b|\\b${r.USE}`, cut(`\\b${r.GPR}\\b`, g))) return no(`${r.ONE_LIMIT}, or ask for the 'highest plot ratio'`);
+    if (askedGpr && !has(`\\b(?:parcels?|plots?|sites?)\\b|\\b${r.USE}`, cut(`\\b${r.GPR}\\b`, g))) return no(assumed || `${r.ONE_LIMIT}, or ask for the 'highest plot ratio'`);
     if (askedGpr && !q.gpr && has(r.HAS_GPR, g)) return no(r.ONE_LIMIT);                                      // "plots that have a plot ratio"
     const clean = cut(`(?:${r.CMP_WORDS}|\\b(?:within|up to|no more than|no further than))?\\s*${r.DISTANCE}`, g);
     if (has(r.COMPARED, clean) || has(`${r.CMP_WORDS}\\s*${r.NUM}`, clean)) return no("a comparison was not understood: say 'GPR above 3' or 'more than 800 m from an MRT station', and ask about one place at a time");
@@ -370,6 +374,8 @@ export class Reader {
       } else if (units || (much && !many) || (many && /\btotal (?:land )?area\b/.test(rest))) q.op = "total_area";
       else if (many) q.op = "count";
       else if (rows) q.limit = Number(rows[1]);
+      first20 = q.op === "list" && !!q.island && q.limit === undefined && (!!sort || !!assumed);
+      if (first20) { q.sort ??= "area_desc"; q.limit = 20; }                                                   // "the biggest white sites in Singapore"
     }
     const checked = this.checked(q);
     if (checked.op === "refuse") return no(checked.reason!);
@@ -382,6 +388,7 @@ export class Reader {
       .filter((w) => !(w === "1" && !/(?<![\w.])1(?![\w.])/.test(n)))                                       // "which one"
       .filter((w) => !(/^\d+(?:\.\d+)?$/.test(w) && w !== "2025" ? numbers.has(Number(w)) : this.harmless.has(w) || r.TODAY.includes(w) || usedBy.has(w) || (w === "big" && /\bhow big\b/.test(rest))));
 
+    if (assumed && (unread.length || !(codes.size || access))) return no(assumed);                              // "what is the plot ratio of Plaza Singapura?"
     restText += odd.map((w) => ` ${w} land`).join("");
     if (!codes.size) for (const w of unread) {
       if (/^\p{L}/u.test(w) && has(`\\b${esc(w)}\\s+(?:land|sites?|plots?|parcels?|zones?|space)\\b|\\bland for ${esc(w)}\\b|\\bhow (?:much|many) ${esc(w)}\\b`, restText)) return no(`'${w}' is not a land use that the plan names: ask for example for residential, commercial, industrial, park or school land`);
@@ -389,6 +396,8 @@ export class Reader {
 
     // 7. What a careful reader should know
     const notes = slips.map(([a, b]) => `Read '${a}' as '${b}'.`);
+    if (assumed) notes.push("No place was named, so this is about all of Singapore.");
+    if (first20) notes.push(checked.sort === "area_desc" ? "The 20 largest are listed. For the number of all, ask 'how many'." : "The first 20 are listed.");
     if (/^\W*(?:and\b|what about\b|how about\b|ok(?:ay)? now\b)/.test(n)) notes.push("Each question is read on its own: the one before is not kept.");
     if (st && (!has(`\\b${r.RAIL}\\b`, body) || (!span && !has(r.CLOSE_TO, n) && !/\bat\b/.test(n))))
       notes.push(`Read as ${Number(checked.near!.radius_m.toPrecision(6))} m around ${title(st)} station.${areas.some((a) => norm(a) === norm(st)) ? ` For the whole planning area ask 'in ${title(st)}'.` : ""}`);

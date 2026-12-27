@@ -111,11 +111,14 @@ MUTANTS = [
     ("M65", "src/sgmp/parser_rules.py", "why = joined_wrongly(marked(", "why = None and joined_wrongly(marked(", "the joints of a question are not checked"),
     ("M66", "src/sgmp/parser_rules.py", 'return TWO_CONDITIONS if re.search(r"\\bor\\b", t) else None', "return None", "'GPR above 3 or near a station' answered as both"),
     ("M67", "src/sgmp/parser_rules.py", 'return ONE_PLACE  # "near Orchard', 'pass  # "near Orchard', "two stations that share one 'MRT' read as one"),
-    ("M68", "src/sgmp/parser_rules.py", "    if part and spans == 1:", "    if False:", "mosques counted as all places of worship without a word"),
+    ("M68", "src/sgmp/parser_rules.py", "    if part:", "    if False:", "mosques counted as all places of worship without a word"),
     ("M69", "src/sgmp/data.py", "exits.sindex.nearest(", 'd["stations"].geometry.sindex.nearest(', "distances end at the middle of a station, not at its exits"),
     ("M70", "src/sgmp/parser_rules.py", ' or "=/=" in p and re.search(p, signs)', "", "'land in Bishan - roads' answered with the roads"),
     ("M71", "src/sgmp/parser_rules.py", 'n = re.sub(r"\\b" + w + r"\\b", min(near)[1], n)', "pass", "slips of the pen said to be put right, but not put right"),
     ("M72", "src/sgmp/parser_rules.py", '(r"\\s+/\\s+institution\\b", "/institution"), ', "", "'Commercial / Institution' read as commercial"),
+    ("M73", "src/sgmp/parser_rules.py", "    if assumed and (out or not (lus or access)):", "    if False:", "a question about a building answered for the whole island"),
+    ("M74", "src/sgmp/parser_rules.py", "    if assumed:\n", "    if False:\n", "the whole island taken without a word"),
+    ("M75", "src/sgmp/parser_rules.py", '    if any(re.search(r"\\b" + w + r"\\b", rest) for w in TODAY):', "    if False:", "'currently' answered with the plan without a word"),
 ]
 
 

@@ -89,8 +89,17 @@ def walk_table(rows):
     out = ["| Planning area | Land for homes | Within 800 m in a straight line | Within 800 m on foot |", "|---|---|---|---|"]
     big = sorted((r for r in _results("walk.json")["areas"] if r["ha"] >= 200), key=lambda r: r["walk"] - r["line"])
     for r in big[:int(rows)]:
-        out.append(f"| {r['area'].title()} | {r['ha']:,.0f} ha | {r['line']:.0%} | {r['walk']:.0%} |")
+        out.append(f"| {r['area'].title()} | {r['ha']:,.0f} ha | {r['line']:.0%} | about {r['walk']:.0%} ({r['walk_low']:.0%} to {r['walk_high']:.0%}) |")
     return "\n".join(out)
+
+
+def walk_gap():
+    w = _results("walk.json")["within"]["800"]
+    return f"{w['line'] - w['walk_high']:.0%} to {w['line'] - w['walk_low']:.0%}"
+
+
+def wordings():
+    return str(sum(1 for _ in (ROOT / "tests_island" / "wordings.jsonl").open(encoding="utf-8")))
 
 
 def render(template):
@@ -104,6 +113,10 @@ def render(template):
             return unseen(spec.split(":", 1)[1])
         if spec.startswith("walk_table:"):
             return walk_table(spec.split(":", 1)[1])
+        if spec == "walk_gap:":
+            return walk_gap()
+        if spec == "wordings:":
+            return wordings()
         if spec.startswith("same_query:"):
             return same_query(spec.split(":", 1)[1])
         path, _, kind = spec.partition("|")

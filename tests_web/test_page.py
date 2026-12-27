@@ -3,6 +3,7 @@ import csv
 import functools
 import http.server
 import io
+import json
 import re
 import threading
 from pathlib import Path
@@ -358,6 +359,47 @@ def test_a_start_that_failed_answers_every_try(page, site):
     page.press("#question", "Enter")
     page.wait_for_timeout(300)
     assert "Please reload" in page.inner_text("#answer")
+
+
+def test_the_results_on_the_page_are_the_stored_ones(page, site):
+    results = Path(__file__).resolve().parents[1] / "results"
+    sql = json.loads((results / "sql_duckdb.json").read_text(encoding="utf-8"))
+    page.goto(f"{site}#tests")
+    page.wait_for_selector("#tests table")
+    said = page.inner_text("#tests")
+    assert f"The SQL of {sql['n_queries']} queries" in said and f"{sql['n_same']} gave the same answer" in said and "everyday questions" in said
+
+
+@pytest.mark.parametrize("question, first", [("Which planning area has the most Business 1 land?", "Geylang"), ("Which planning area has the most industrial land?", "Western Islands")])
+def test_the_first_place_of_a_ranking(page, site, question, first):
+    assert ask(page, site, question).startswith(f"{first} is the planning area")
+
+
+def test_a_share_on_foot_comes_with_its_range(page, site):
+    page.goto(f"{site}#brief=BEDOK")
+    page.wait_for_selector("#brief h2")
+    assert "about 57% (53% to 67%" in page.inner_text("#brief")
+    page.goto(f"{site}#brief={quote('SUNGEI KADUT')}")
+    page.wait_for_function("document.querySelector('#brief h2').innerText.includes('Sungei Kadut')")
+    assert "9% to 64%" in page.inner_text("#brief") and "code SDP" in page.inner_text("#brief")
+    page.goto(f"{site}#walk")
+    page.wait_for_selector("#walk .gap")
+    said = page.inner_text("#walk")
+    assert "43% to 53%" in said and "24% (16% to 26%)" in said and "1,585 ha" in said
+
+
+def test_the_largest_around_a_station_is_about_the_land_inside(page, site):
+    assert "most land inside the circle" in ask(page, site, "top 1 largest residential parcel within 400 m of Bedok MRT")
+
+
+def test_a_distance_of_zero_is_not_400(page, site):
+    ask(page, site, "How many parks are within 800 m of a station in Bishan?")
+    page.click("#reading summary")
+    far = page.locator("#reading input[aria-label='Distance in metres']")
+    far.fill("0")
+    far.dispatch_event("change")
+    page.wait_for_selector("#reading .note:not([hidden])")
+    assert "800 m" in page.inner_text("#answer .big")
 
 
 def test_the_licences_are_linked(page, site):

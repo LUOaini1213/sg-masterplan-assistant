@@ -147,7 +147,7 @@ export class AnswerMap {
     const add = (c: unknown): void => { if (Array.isArray(c)) { if (typeof c[0] === "number") b.extend(c as [number, number]); else c.forEach(add); } };
     features.forEach((f) => add(f.geometry.coordinates));
     more.forEach((p) => b.extend(p));
-    this.map.fitBounds(b.isEmpty() ? HOME : b, { padding: { top: 40, right: 40, bottom: 40, left: this.beside() }, maxZoom: 17, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches, duration: 600 });
+    this.map.fitBounds(b.isEmpty() ? HOME : b, { padding: { top: 40, right: 40, bottom: 40, left: b.isEmpty() ? 40 : this.beside() }, maxZoom: 17, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches, duration: 600 });
   }
 
   async show(a: Answer) {

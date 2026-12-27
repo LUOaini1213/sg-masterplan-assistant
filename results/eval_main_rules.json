@@ -10,7 +10,7 @@
  "parser": "rules",
  "question_set": "main",
  "area_rtol": 0.001,
- "median_seconds_per_question": 0.003,
+ "median_seconds_per_question": 0.005,
  "outcomes": [
   {
    "id": "A01",

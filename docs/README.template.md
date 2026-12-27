@@ -11,26 +11,29 @@ Singapore: {{eval_island_rules.json:data.landuse|n}} parcels in {{eval_island_ru
 assistant turns it into a small, allow-listed, read-only query, runs it, and returns a map, a
 table, and the query it ran so the planner can check it.
 
-- **How often it is right:** {{unseen:n_all}} questions were written by model sessions that had not seen the program, in five sets, and each was
-  asked once. {{unseen:n_correct}} of {{unseen:n_answerable}} answers were right, and {{unseen:n_refused}} of the {{unseen:n_refusal_items}} questions that the data cannot answer were refused. In the
-  last set, asked after a rewrite, it was {{eval_island4_rules_first_run.json:n_correct}} of {{eval_island4_rules_first_run.json:n_answerable}} and {{eval_island4_rules_first_run.json:n_refused}} of {{eval_island4_rules_first_run.json:n_refusal_items}}. The mistakes were fixed afterwards; the first results stay as they were.
-- **Once read correctly, the number is right:** the SQL it shows was run in a spatial database, and {{sql_duckdb.json:n_same}} of
-  {{sql_duckdb.json:n_queries}} queries gave the tool's own answer.
-- **It says no rather than guess:** two rounds of reviewers typed about a thousand questions to break it. They found many that got a confident answer
-  to a different question. The parser now checks how the parts of a question are joined, refuses what it cannot say in a query, and names each
-  word that it did not use. Their questions are kept as tests. Free wording has no end, so read "How I read it" before you use a number.
+- **How often it reads a question as it was meant:** the last test had {{everyday2_first_run.json:n_all}} everyday questions, written by three model sessions that had not seen the program
+  and asked once. {{everyday2_first_run.json:n_correct}} of {{everyday2_first_run.json:n_answerable}} were read as meant, and {{everyday2_first_run.json:n_refused}} of the {{everyday2_first_run.json:n_refusal_items}} that the data cannot answer were refused. {{everyday2_first_run.json:in_words}}
+- **Harder questions, scored against answer keys, on earlier versions:** {{unseen:n_correct}} of {{unseen:n_answerable}} right and {{unseen:n_refused}} of {{unseen:n_refusal_items}} refused, over five sets that were also
+  asked once. The mistakes were fixed afterwards; the first results stay as they were.
+- **Once a question is read correctly, the sum is right:** the SQL that the tool shows was run in a spatial database, and {{sql_duckdb.json:n_same}} of
+  {{sql_duckdb.json:n_queries}} queries gave the tool's own answer. (This says nothing about the walking distances, which come from one calculation.)
+- **It often says no, and it can still misread:** three rounds of reviewers (model sessions) typed well over a thousand questions to break it, and many got a confident
+  answer to a different question. The parser now checks how the parts of a question are joined, refuses what it cannot say in a query, and names
+  the words that it did not use, apart from a list of common ones. {{wordings:}} questions are kept as tests, each with its reading. Free wording has no end, so
+  read "How I read it" before you use a number.
 - **Limits:** small question sets; no test with planners yet; a fixed vocabulary.
 
 ## A finding: near on the map, far on foot
 
 Circles of 800 m around the station exits cover {{walk.json:within.800.line|whole_pct}} of the land for homes. Along streets and paths, about
 {{walk.json:within.800.walk|whole_pct}} is within 800 m ({{walk.json:within.800.walk_low|whole_pct}} to {{walk.json:within.800.walk_high|whole_pct}}, depending on how people get from inside an estate to the nearest path, which is not
-mapped). So about {{walk.json:looks_near|whole_pct}} of the land for homes looks near and is not. Most of it is already more than 600 m away in a straight
-line, so an ordinary detour is enough. These four areas have the widest gap however the walk is counted:
+mapped). So about {{walk.json:looks_near|whole_pct}} ({{walk_gap:}}) of the land for homes looks near and is not. Most of it is already more than 600 m away in a straight
+line, so an ordinary detour is enough. {{walk.json:open_ha|n}} ha of this land has the code SDP in place of a plot ratio, and may have no streets on the map
+yet. Without it the shares are {{walk.json:without_open.line|whole_pct}} and {{walk.json:without_open.walk|whole_pct}}, so the gap is about as wide. The widest gaps in the main calculation:
 
-{{walk_table:4}}
+{{walk_table:3}}
 
-Areas with at least 200 ha for homes. Both distances run from points on that land, one every 20 m, to the nearest exit. Ways through
+Tanglin comes first however the walk is counted; the order of the others changes. Areas with at least 200 ha for homes. Both distances run from points on that land, one every 20 m, to the nearest exit. Ways through
 estates and covered walkways that are missing in OpenStreetMap make the true walk shorter; fences and gates that are missing make it longer.
 Nobody has walked these routes. The plan shows land for homes, not homes or people. Method and checks: [docs/sources.md](docs/sources.md).
 
@@ -143,7 +146,7 @@ Answer keys are computed by `eval/compute_expected.py`, which reads the data wit
 only if executing the parsed query gives the key's answer: the same parcel IDs in the same
 order for lists, the same count, or areas within a relative tolerance of {{eval_main_rules.json:area_rtol|pct}}.
 
-Six question sets, the last five written without sight of the parser:
+Six question sets with answer keys, the last five written without sight of the parser, and two sets of everyday questions:
 
 - **Main set** (`eval/questions.jsonl`): {{eval_main_rules.json:n_answerable}} answerable
   questions and {{eval_main_rules.json:n_refusal_items}} that must be refused (out of scope,
@@ -174,14 +177,19 @@ Six question sets, the last five written without sight of the parser:
   with those fixes was committed first (`27970da`).
 
 A second review then typed several hundred questions of its own and found more misreadings without a warning, for example "less than or
-equal to" read as "less than", and "without roads" written as "w/o roads" read as roads. The parser was rewritten so that each word is
-used or named.
+equal to" read as "less than", and "without roads" written as "w/o roads" read as roads. The parser was rewritten: a word is used, or named, or
+is on a list of common words.
 
 - **Sixth set** (`eval/island4_questions.jsonl`): {{eval_island4_rules.json:n_answerable}} answerable + {{eval_island4_rules.json:n_refusal_items}} refusal questions, made the same way and asked once after the
-  rewrite was committed (`62227e7`). Three of the four misses were slips of the pen ("comercial"), which it refused. Slips are now put right and said.
-- **A third review**, two hunters with about a thousand questions, aimed at weak spots and still found families of silent errors: "or" between two
-  conditions, "but roads", "schools on residential land", "near Orchard and Somerset MRT". These come from how the parts are joined, not from
-  single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps their questions with the right reading.
+  rewrite was committed (`62227e7`). Three of the four misses were slips of the pen ("comercial"), which it refused. Spelling slips are now corrected, and the answer says so.
+- **A third review**, by two reviewers who tried to break it with about a thousand questions aimed at weak spots, still found families of silent errors: "or"
+  between two conditions, "but roads", "schools on residential land", "near Orchard and Somerset MRT". These come from how the parts are joined,
+  not from single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps {{wordings:}} questions of all reviews and rounds, each with its reading.
+- **Everyday questions, first round** (`eval/everyday_questions.jsonl`, version `1016aed`): two sessions wrote the questions and what they meant by them, as
+  a planner and as members of the public, and judged each reading themselves. {{everyday_first_run.json:n_correct}} of {{everyday_first_run.json:n_answerable}} were read as meant and {{everyday_first_run.json:n_refused}} of {{everyday_first_run.json:n_refusal_items}} rightly refused.
+  None was misread without a sign. Most of the misses were refusals of short forms such as "resi".
+- **Everyday questions, second round** (`eval/everyday2_questions.jsonl`, version `c517a75`): three other sessions, and a fourth that judged all the
+  readings again. {{everyday2_first_run.json:n_correct}} of {{everyday2_first_run.json:n_answerable}} read as meant, {{everyday2_first_run.json:n_refused}} of {{everyday2_first_run.json:n_refusal_items}} rightly refused. {{everyday2_first_run.json:in_words}} {{everyday2_first_run.json:since}}
 
 | Parser | Set | Execution accuracy | Correct | Same query as key | False refusals | Refusal rate | Median s / question |
 |---|---|---|---|---|---|---|---|
@@ -265,12 +273,8 @@ site review or a briefing.
   confident wrong answer.
 - *A map* of exactly the parcels counted, coloured by land-use code, with the buffer drawn.
 
-**Usability check plan** (not yet run).
-- Participants: planners or planning students, about five, each on their own laptop.
-- Tasks: the three tasks above, plus one question of their own choosing.
-- Measures: task success (answer matches the key), whether they noticed and could explain the
-  printed query, time to answer compared with doing it in a GIS package, and every question
-  the parser refused or misread, which then goes into a new held-out set.
+**First test with people** (not yet run): five planners or policy officers, the eight tasks of [docs/product/uat.md](docs/product/uat.md), and one question of
+their own. Every question that is refused or misread goes into a new set.
 
 ## Data and method notes
 
@@ -286,7 +290,8 @@ site review or a briefing.
 
 ## Engineering
 
-- Python with pinned `requirements.txt`; the tests run offline and need no LLM.
+- Python with pinned `requirements.txt`; the tests run offline and need no LLM. The scripts that made the walking distances and the SQL check need
+  a few more packages: `requirements-data.txt`.
 - Mutation testing (`mutation/run_mutation.py`): {{mutation.json:n_mutants}} bugs planted one
   at a time in a throw-away copy. First run: {{mutation_first_run.json:n_killed}} of
   {{mutation_first_run.json:n_mutants}} killed (`results/mutation_first_run.json`). Final:
@@ -308,9 +313,9 @@ site review or a briefing.
 - Walking distances come from one calculation, so the SQL check and the answer keys say nothing about them.
 - The rule-based parser is a fixed vocabulary of regular expressions; phrasing outside it
   is refused or misread. A land-use word it does not know is refused ("casino sites in Bishan"). Negations, GPR ranges,
-  parcel-size filters, two places and conditions joined by "or" are refused. Each word that is not used is named, but a word can
-  still be used in the wrong way, so check the printed query. The blind first runs above are the best estimate of how it
-  does on new phrasing.
+  parcel-size filters, two areas or two stations in one question, and conditions joined by "or" are refused; one area together with one
+  station works. Words that are not used are named, apart from a list of common ones, but a word can still be used in the wrong way, so check the
+  printed query. The second round of everyday questions is the best estimate of how it does on new phrasing.
 - The LLM figures come from one small local model on one machine; the two runs differ by one
   question on the main set.
 - Areas are planimetric parcel areas from the indicative Master Plan layer, not cadastral

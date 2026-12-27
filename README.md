@@ -11,31 +11,33 @@ Singapore: 113,369 parcels in 55 planning areas, 188 MRT and LRT stations. The
 assistant turns it into a small, allow-listed, read-only query, runs it, and returns a map, a
 table, and the query it ran so the planner can check it.
 
-- **How often it is right:** 246 questions were written by model sessions that had not seen the program, in five sets, and each was
-  asked once. 150 of 182 answers were right, and 60 of the 64 questions that the data cannot answer were refused. In the
-  last set, asked after a rewrite, it was 38 of 42 and 18 of 18. The mistakes were fixed afterwards; the first results stay as they were.
-- **Once read correctly, the number is right:** the SQL it shows was run in a spatial database, and 181 of
-  181 queries gave the tool's own answer.
-- **It says no rather than guess:** two rounds of reviewers typed about a thousand questions to break it. They found many that got a confident answer
-  to a different question. The parser now checks how the parts of a question are joined, refuses what it cannot say in a query, and names each
-  word that it did not use. Their questions are kept as tests. Free wording has no end, so read "How I read it" before you use a number.
+- **How often it reads a question as it was meant:** the last test had 180 everyday questions, written by three model sessions that had not seen the program
+  and asked once. 124 of 144 were read as meant, and 34 of the 36 that the data cannot answer were refused. Two were misread without a sign: "what is the land around Punggol MRT zoned for?" gave a list of parcels and not the mix. The other 18 were refused, most of them because no place was named.
+- **Harder questions, scored against answer keys, on earlier versions:** 150 of 182 right and 60 of 64 refused, over five sets that were also
+  asked once. The mistakes were fixed afterwards; the first results stay as they were.
+- **Once a question is read correctly, the sum is right:** the SQL that the tool shows was run in a spatial database, and 181 of
+  181 queries gave the tool's own answer. (This says nothing about the walking distances, which come from one calculation.)
+- **It often says no, and it can still misread:** three rounds of reviewers (model sessions) typed well over a thousand questions to break it, and many got a confident
+  answer to a different question. The parser now checks how the parts of a question are joined, refuses what it cannot say in a query, and names
+  the words that it did not use, apart from a list of common ones. 806 questions are kept as tests, each with its reading. Free wording has no end, so
+  read "How I read it" before you use a number.
 - **Limits:** small question sets; no test with planners yet; a fixed vocabulary.
 
 ## A finding: near on the map, far on foot
 
 Circles of 800 m around the station exits cover 69% of the land for homes. Along streets and paths, about
 46% is within 800 m (43% to 53%, depending on how people get from inside an estate to the nearest path, which is not
-mapped). So about 24% of the land for homes looks near and is not. Most of it is already more than 600 m away in a straight
-line, so an ordinary detour is enough. These four areas have the widest gap however the walk is counted:
+mapped). So about 24% (16% to 26%) of the land for homes looks near and is not. Most of it is already more than 600 m away in a straight
+line, so an ordinary detour is enough. 1,585 ha of this land has the code SDP in place of a plot ratio, and may have no streets on the map
+yet. Without it the shares are 72% and 49%, so the gap is about as wide. The widest gaps in the main calculation:
 
 | Planning area | Land for homes | Within 800 m in a straight line | Within 800 m on foot |
 |---|---|---|---|
-| Tanglin | 464 ha | 81% | 35% |
-| Hougang | 580 ha | 65% | 30% |
-| Bedok | 1,059 ha | 90% | 57% |
-| Novena | 480 ha | 63% | 30% |
+| Tanglin | 464 ha | 81% | about 35% (32% to 41%) |
+| Hougang | 580 ha | 65% | about 30% (27% to 39%) |
+| Bedok | 1,059 ha | 90% | about 57% (53% to 67%) |
 
-Areas with at least 200 ha for homes. Both distances run from points on that land, one every 20 m, to the nearest exit. Ways through
+Tanglin comes first however the walk is counted; the order of the others changes. Areas with at least 200 ha for homes. Both distances run from points on that land, one every 20 m, to the nearest exit. Ways through
 estates and covered walkways that are missing in OpenStreetMap make the true walk shorter; fences and gates that are missing make it longer.
 Nobody has walked these routes. The plan shows land for homes, not homes or people. Method and checks: [docs/sources.md](docs/sources.md).
 
@@ -118,7 +120,7 @@ Going from two areas to all of them was mostly a matter of names:
   them their names. It also repairs the broken shapes in the land-use layer and lists what it did in
   `data/island/MANIFEST.json`.
 
-A query takes a median of 0.023 s on a laptop, because parcels near a station are found with a spatial index.
+A query takes a median of 0.021 s on a laptop, because parcels near a station are found with a spatial index.
 Set `SGMP_DATA=extract` for the two-area extract of the first version.
 
 ## How it works
@@ -148,7 +150,7 @@ Answer keys are computed by `eval/compute_expected.py`, which reads the data wit
 only if executing the parsed query gives the key's answer: the same parcel IDs in the same
 order for lists, the same count, or areas within a relative tolerance of 0.1%.
 
-Six question sets, the last five written without sight of the parser:
+Six question sets with answer keys, the last five written without sight of the parser, and two sets of everyday questions:
 
 - **Main set** (`eval/questions.jsonl`): 34 answerable
   questions and 14 that must be refused (out of scope,
@@ -179,21 +181,26 @@ Six question sets, the last five written without sight of the parser:
   with those fixes was committed first (`27970da`).
 
 A second review then typed several hundred questions of its own and found more misreadings without a warning, for example "less than or
-equal to" read as "less than", and "without roads" written as "w/o roads" read as roads. The parser was rewritten so that each word is
-used or named.
+equal to" read as "less than", and "without roads" written as "w/o roads" read as roads. The parser was rewritten: a word is used, or named, or
+is on a list of common words.
 
 - **Sixth set** (`eval/island4_questions.jsonl`): 42 answerable + 18 refusal questions, made the same way and asked once after the
-  rewrite was committed (`62227e7`). Three of the four misses were slips of the pen ("comercial"), which it refused. Slips are now put right and said.
-- **A third review**, two hunters with about a thousand questions, aimed at weak spots and still found families of silent errors: "or" between two
-  conditions, "but roads", "schools on residential land", "near Orchard and Somerset MRT". These come from how the parts are joined, not from
-  single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps their questions with the right reading.
+  rewrite was committed (`62227e7`). Three of the four misses were slips of the pen ("comercial"), which it refused. Spelling slips are now corrected, and the answer says so.
+- **A third review**, by two reviewers who tried to break it with about a thousand questions aimed at weak spots, still found families of silent errors: "or"
+  between two conditions, "but roads", "schools on residential land", "near Orchard and Somerset MRT". These come from how the parts are joined,
+  not from single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps 806 questions of all reviews and rounds, each with its reading.
+- **Everyday questions, first round** (`eval/everyday_questions.jsonl`, version `1016aed`): two sessions wrote the questions and what they meant by them, as
+  a planner and as members of the public, and judged each reading themselves. 85 of 96 were read as meant and 23 of 24 rightly refused.
+  None was misread without a sign. Most of the misses were refusals of short forms such as "resi".
+- **Everyday questions, second round** (`eval/everyday2_questions.jsonl`, version `c517a75`): three other sessions, and a fourth that judged all the
+  readings again. 124 of 144 read as meant, 34 of 36 rightly refused. Two were misread without a sign: "what is the land around Punggol MRT zoned for?" gave a list of parcels and not the mix. The other 18 were refused, most of them because no place was named. Since then a question without a place is read as the whole island, with a note, and those two forms give the mix. No unseen questions have been asked after that change.
 
 | Parser | Set | Execution accuracy | Correct | Same query as key | False refusals | Refusal rate | Median s / question |
 |---|---|---|---|---|---|---|---|
 | rules, first run | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.0 |
 | rules, first run (blind) | held-out | 70.0% | 14/20 | 14/20 | 0 | 83.3% (5/6) | 0.0 |
-| rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.003 |
-| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.006 |
+| rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.005 |
+| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.008 |
 | llm:qwen3.5:4b, first run | main | 88.2% | 30/34 | 27/34 | 0 | 100.0% (14/14) | 7.007 |
 | llm:qwen3.5:4b, first run | held-out | 70.0% | 14/20 | 11/20 | 3 | 100.0% (6/6) | 7.96 |
 | rules, first run (blind) | island | 87.5% | 35/40 | 34/40 | 1 | 100.0% | |
@@ -290,12 +297,8 @@ site review or a briefing.
   confident wrong answer.
 - *A map* of exactly the parcels counted, coloured by land-use code, with the buffer drawn.
 
-**Usability check plan** (not yet run).
-- Participants: planners or planning students, about five, each on their own laptop.
-- Tasks: the three tasks above, plus one question of their own choosing.
-- Measures: task success (answer matches the key), whether they noticed and could explain the
-  printed query, time to answer compared with doing it in a GIS package, and every question
-  the parser refused or misread, which then goes into a new held-out set.
+**First test with people** (not yet run): five planners or policy officers, the eight tasks of [docs/product/uat.md](docs/product/uat.md), and one question of
+their own. Every question that is refused or misread goes into a new set.
 
 ## Data and method notes
 
@@ -311,7 +314,8 @@ site review or a briefing.
 
 ## Engineering
 
-- Python with pinned `requirements.txt`; the tests run offline and need no LLM.
+- Python with pinned `requirements.txt`; the tests run offline and need no LLM. The scripts that made the walking distances and the SQL check need
+  a few more packages: `requirements-data.txt`.
 - Mutation testing (`mutation/run_mutation.py`): 72 bugs planted one
   at a time in a throw-away copy. First run: 27 of
   29 killed (`results/mutation_first_run.json`). Final:
@@ -406,9 +410,9 @@ site review or a briefing.
 - Walking distances come from one calculation, so the SQL check and the answer keys say nothing about them.
 - The rule-based parser is a fixed vocabulary of regular expressions; phrasing outside it
   is refused or misread. A land-use word it does not know is refused ("casino sites in Bishan"). Negations, GPR ranges,
-  parcel-size filters, two places and conditions joined by "or" are refused. Each word that is not used is named, but a word can
-  still be used in the wrong way, so check the printed query. The blind first runs above are the best estimate of how it
-  does on new phrasing.
+  parcel-size filters, two areas or two stations in one question, and conditions joined by "or" are refused; one area together with one
+  station works. Words that are not used are named, apart from a list of common ones, but a word can still be used in the wrong way, so check the
+  printed query. The second round of everyday questions is the best estimate of how it does on new phrasing.
 - The LLM figures come from one small local model on one machine; the two runs differ by one
   question on the main set.
 - Areas are planimetric parcel areas from the indicative Master Plan layer, not cadastral

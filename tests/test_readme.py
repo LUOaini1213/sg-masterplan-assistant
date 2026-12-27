@@ -38,7 +38,7 @@ def test_every_placeholder_resolves_to_a_results_file():
     specs = build_readme.PLACEHOLDER.findall(tpl)
     assert specs
     for s in specs:
-        if s.startswith(("unseen:", "walk_table:")):  # over several files, or a table of one
+        if s.startswith(("unseen:", "walk_table:", "walk_gap:", "wordings:")):  # over several files, or a table of one
             assert build_readme.render("{{%s}}" % s)
             continue
         name = s.split(":", 1)[1] if s.startswith(("failures:", "mutants:", "same_query:")) else s.split(":", 1)[0]
@@ -49,3 +49,9 @@ def test_fmt():
     assert build_readme.fmt(0.7, "pct") == "70.0%"
     assert build_readme.fmt(25000.0, "ha") == "2.50"
     assert build_readme.fmt(12, "") == "12"
+
+
+def test_the_sentence_about_the_widest_gaps():
+    """The README says that Tanglin comes first however the walk is counted."""
+    big = [a for a in build_readme._results("walk.json")["areas"] if a["ha"] >= 200]
+    assert {max(big, key=lambda a: a["line"] - a[c])["area"] for c in ("walk", "walk_low", "walk_high")} == {"TANGLIN"}
