@@ -1,5 +1,6 @@
 """The whole island: names that mean two things, odd spellings, and answers against a plain second way of counting."""
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -8,9 +9,15 @@ import pyarrow.parquet as pq
 import pytest
 import shapely
 
+from sgmp.cli import ask
 from sgmp.engine import execute
-from sgmp.parser_rules import norm, parse
-from sgmp.vocab import DATA_DIR, WHOLE_ISLAND
+from sgmp.parser_rules import norm, parse, unread
+from sgmp.scoring import score_item, summarise
+from sgmp.vocab import DATA_DIR, LAND_USE_CODES, WHOLE_ISLAND
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "eval"))
+import compute_expected  # noqa: E402
 
 R, G = ["RESIDENTIAL"], ["PARK", "OPEN SPACE"]
 
@@ -66,6 +73,40 @@ def test_it_reads(q, want):
 ])
 def test_it_refuses(q):
     assert parse(q)["op"] == "refuse"
+
+
+@pytest.mark.parametrize("q, codes", [
+    ("cemetery land in Lim Chu Kang in ha", ["CEMETERY"]),
+    ("which plots in Bedok are zoned Residential with Commercial at 1st Storey?", ["RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"]),
+])
+def test_a_code_can_be_asked_for_by_its_own_name(q, codes):
+    assert parse(q)["land_use"] == codes
+
+
+def test_every_code_is_read_as_itself():
+    assert {c: parse(f"count {c} parcels in Bedok").get("land_use") for c in LAND_USE_CODES} == {c: [c] for c in LAND_USE_CODES}
+
+
+def test_words_that_were_not_used_are_named():
+    assert unread("casino sites in Tampines above GPR 3, please") == ["casino"]
+    assert unread("How many commercial plots near Novena MRT have a plot ratio of 3 or more?") == []
+    res, _ = ask("how much heliport land is there in Changi?")
+    assert "heliport" in res.warnings[0] and not ask("how much park land is there in Changi?")[0].warnings
+
+
+def test_the_stored_exam_still_scores_the_same():
+    """The first run cannot be repeated, but its stored queries can be scored again."""
+    parcels, stations = compute_expected.island()
+    for name in ("eval_island_rules_first_run", "eval_island_rules"):
+        res = json.loads((ROOT / "results" / f"{name}.json").read_text(encoding="utf-8"))
+        asked = [json.loads(x) for x in (ROOT / "eval" / "island_questions.jsonl").read_text(encoding="utf-8").splitlines()]
+        assert [(o["id"], o["question"]) for o in res["outcomes"]] == [(a["id"], a["question"]) for a in asked]
+        for o, a in zip(res["outcomes"], asked):
+            key = {} if o["refuse"] else {"op": a["gold"]["op"], "answer": compute_expected.answer(a["gold"], parcels, stations)}
+            assert score_item({"refuse": o["refuse"]}, key, o["parsed"])[0] == o["outcome"]
+        s = summarise(res["outcomes"])
+        assert {k: res[k] for k in s} == s
+    assert [o["id"] for o in res["outcomes"] if parse(o["question"]) != o["parsed"]] == []
 
 
 def test_every_place_is_found_by_its_own_name():

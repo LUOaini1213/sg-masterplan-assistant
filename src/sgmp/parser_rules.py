@@ -7,7 +7,7 @@ import re
 from functools import lru_cache
 
 from .dsl import DEFAULT_RADIUS, QueryError, names, validate
-from .vocab import ALL_PLANNING_AREAS, COVERAGE, COVERAGE_TEXT, LAND_USE_GROUPS, WHOLE_ISLAND
+from .vocab import ALL_PLANNING_AREAS, COVERAGE, COVERAGE_TEXT, LAND_USE_CODES, LAND_USE_GROUPS, WHOLE_ISLAND
 
 UNSAFE = [
     r"\b(drop|delete|insert|update|alter|truncate|grant|exec|execute|attach|pragma)\b",
@@ -45,7 +45,7 @@ UNREADABLE = [
     (CMP_WORDS + r"\s*[\d,]*" + NUM + AREA_UNIT, "filtering by parcel size is not supported"),
     (NUM + AREA_UNIT + r"\s+(or|and)\s+(more|less|above|below|over|under|larger|bigger|smaller)\b",
      "filtering by parcel size is not supported"),
-    (r"\b(max|min)\w* (gpr|plot ratio)\b.{0,12}\d",
+    (r"\bmax\w* (gpr|plot ratio)\b.{0,12}\d",
      "GPR condition not understood: say 'GPR at least 3' or 'GPR at most 3'"),
     (r"\b(smallest|lowest)\b", "only 'largest' and 'highest GPR' sorting is supported"),
 ]
@@ -67,6 +67,19 @@ def norm(text):
 # Two subzones are called PARK and PORT. In a question about zoning these words are land uses,
 # so they count as places only in "Park subzone" and "Port subzone".
 ZONING_WORDS = {"park", "port"}
+# Everyday words first come from vocab.py; every code can also be asked for by its own name.
+PHRASES = sorted(LAND_USE_GROUPS + [(norm(c).replace("&", "and"), [c]) for c in LAND_USE_CODES
+                                    if norm(c) not in {w for w, _ in LAND_USE_GROUPS}], key=lambda x: -len(x[0]))
+# Words that carry no condition. Any other word that was not used is named in the answer, so that
+# "cemetery land" can never again be answered with all the land without a word about it.
+PLAIN = set("""a about all altogether an and any are area areas around as at available be between big biggest break breakdown
+    by can code codes composition could count covered do does down each find for from give got gpr ground group has have hectare
+    hectares highest how i in is it its km land largest list located lots lot m many me meters metres meter metre mix mrt lrt much
+    near need number of off on or parcel parcels please plot plots ratio show site sites size sized sq sqm square split station
+    stations subzone table tell than that the their there these they this to top total up us use uses using want we what whats where
+    which with within would you your zone zoned zones zoning ha hello hi thanks thank under over above below least most more less
+    higher lower greater exactly equal gross planning marked designated classed currently now include including altogether sum
+    combined overall only just every first types type kinds kind different every walk walking place places space across whole distance radius minimum min""".split())
 
 
 def refuse(reason):
@@ -107,6 +120,16 @@ def _station(text, sts):
     return best
 
 
+def unread(question):
+    """Words of the question that did not go into the query and that may have been a condition."""
+    pas, szs, sts = names()
+    n = norm(question)
+    rest = _places_in(n, set(ALL_PLANNING_AREAS) | pas | szs - {"PARK", "PORT"} | sts)[1].replace("&", "and")
+    for phrase, _ in PHRASES:
+        rest = re.sub(r"\b" + re.escape(phrase) + r"\w*", " ", rest)
+    return [w for w in dict.fromkeys(re.findall(r"[a-z]{3,}", rest)) if w not in PLAIN and w not in NUMBER_WORDS]
+
+
 def parse(question):
     t = " ".join(question.lower().replace("-", " ").split())
     raw = question.lower()
@@ -121,8 +144,8 @@ def parse(question):
     sz = _find_name(n, szs, after=r"\s+subzone")
     body = n.replace(norm(sz) + " subzone", " ") if sz else n
     places, rest = _places_in(body, set(ALL_PLANNING_AREAS) | pas | szs | sts)
-    places |= {norm(sz)} if sz else set()
     named = rest  # the question without its place names
+    rest = rest.replace("&", "and")
     for p in OUT_OF_SCOPE:
         if re.search(p, rest):  # without the place names: "People's Park" does not ask about people
             return refuse("out of scope: only Master Plan 2025 zoning, GPR and parcel area are available")
@@ -165,7 +188,7 @@ def parse(question):
     # land use: longest phrases first, each span consumed once; place names are already out
     # ("Prince Edward Road MRT" is not the ROAD code)
     lus = set()
-    for phrase, codes in LAND_USE_GROUPS:
+    for phrase, codes in PHRASES:
         if re.search(r"\b" + re.escape(phrase), rest):
             lus.update(codes)
             rest = re.sub(r"\b" + re.escape(phrase) + r"\w*", " ", rest)
@@ -176,6 +199,7 @@ def parse(question):
     nums = re.sub(r"\b(business|b) ?[12]\b", "business", named)
     nums = re.sub(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", lambda m: NUMBER_WORDS[m.group(1)], nums)
     g = re.sub(r"\btop \d+\b", " ", nums)
+    g = re.sub(r"\bmin(?:imum)?\s+(gpr|plot ratio)\s+(?:of\s+)?" + NUM, r"\1 >= \2", g)
     g = re.sub(NUM + r"\s+(?:and|or)\s+(?:above|over|more|higher|greater)\b(?!\s*(?:than\s*)?\d)", r">= \1", g)
     g = re.sub(NUM + r"\s+(?:and|or)\s+(?:below|under|less|lower)\b(?!\s*(?:than\s*)?\d)", r"<= \1", g)
     m = re.search(r"\b(gpr|plot ratio)\b(.{0,40}?)" + NUM + NOT_A_GPR, g)
@@ -207,7 +231,7 @@ def parse(question):
         q["op"] = "list"
         if re.search(r"\b(largest|biggest)\b", t):
             q["sort"] = "area_desc"
-        elif re.search(r"\bhighest (gpr|plot ratio)", t):
+        elif re.search(r"\bhighest (gpr|plot ratio)|\btop\b.*\bby (gpr|plot ratio)\b", t):
             q["sort"] = "gpr_desc"
         m = re.search(r"\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b", nums) or \
             re.search(r"\b(?:top|first|largest|biggest)\s+(\d+)\b", nums)

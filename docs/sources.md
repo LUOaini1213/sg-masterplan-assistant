@@ -58,3 +58,10 @@ Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/me
   as "indicative"; it is not a legal zoning record.
 - The extract is cut by each parcel's representative point. Parcels that straddle the
   Bishan or Downtown Core boundary are wholly in or wholly out.
+
+## The whole island (`data/island`)
+
+Downloaded again on 2026-12-27 from the same four datasets and built with `scripts/build_island.py`; the
+SHA-256 of each file is in `data/island/MANIFEST.json`. The land-use layer and the 2025 planning areas are
+used whole. Changes made to the data: broken shapes repaired, coordinates to 1 cm in SVY21, new stations named (the
+exit file has only codes such as CC30 for them), MRT and LRT exits of one station taken together.

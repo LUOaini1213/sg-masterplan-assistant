@@ -44,6 +44,7 @@ def main():
         "parser": "rules", "question_set": "island", "area_rtol": AREA_RTOL,
         "questions_sha256": hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
         "median_seconds_to_run_a_query": round(sorted(secs)[len(secs) // 2], 3), "slowest_seconds": round(max(secs), 3),
+        "data": json.loads((ROOT / "data" / "island" / "MANIFEST.json").read_text(encoding="utf-8"))["counts"],
         "outcomes": outcomes}
     (ROOT / "results" / f"{a.out}.json").write_text(json.dumps(s, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({k: v for k, v in s.items() if k not in ("failures", "outcomes")}))

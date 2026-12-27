@@ -1,0 +1,48 @@
+[
+ {
+  "question": "what is the land use mix within 800 m of Woodlands MRT?",
+  "query": {
+   "op": "breakdown",
+   "near": {
+    "station": "WOODLANDS",
+    "radius_m": 800.0
+   }
+  },
+  "answer": "19 land-use codes, 200.74 ha in total",
+  "n_parcels": 153,
+  "top_land_use": "RESIDENTIAL",
+  "top_land_use_ha": 99.86,
+  "total_ha": 200.74
+ },
+ {
+  "question": "how many residential parcels in Queenstown have a plot ratio of 4.2 and above?",
+  "query": {
+   "op": "count",
+   "planning_area": "QUEENSTOWN",
+   "land_use": [
+    "RESIDENTIAL"
+   ],
+   "gpr": {
+    "cmp": ">=",
+    "value": 4.2
+   }
+  },
+  "answer": "32 parcels",
+  "n_parcels": 32
+ },
+ {
+  "question": "10 largest parks in Tampines",
+  "query": {
+   "op": "list",
+   "planning_area": "TAMPINES",
+   "land_use": [
+    "PARK"
+   ],
+   "sort": "area_desc",
+   "limit": 10
+  },
+  "answer": "10 parcels listed",
+  "n_parcels": 10,
+  "total_area_m2": 539796.4
+ }
+]

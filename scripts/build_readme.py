@@ -4,6 +4,7 @@ Placeholders:
   {{file.json:dotted.key}}        value as stored
   {{file.json:dotted.key|pct}}    fraction shown as a percentage with one decimal
   {{file.json:dotted.key|ha}}     square metres shown as hectares with two decimals
+  {{file.json:dotted.key|n}}      whole number with thousands separators
   {{failures:file.json}}          markdown table of the failure cases in that results file
   {{mutants:file.json}}           markdown table of the mutants in that results file
   {{same_query:file.json}}        answerable questions whose parsed query equals the key's query
@@ -37,6 +38,8 @@ def fmt(val, kind):
         return f"{val:.1f}%"
     if kind == "ha":
         return f"{val / 1e4:,.2f}"
+    if kind == "n":
+        return f"{val:,}"
     return str(val)
 
 

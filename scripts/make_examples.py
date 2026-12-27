@@ -1,5 +1,8 @@
 """Run the example questions with the rule-based parser.
 
+python scripts/make_examples.py          the two-area extract
+python scripts/make_examples.py island   the whole island: docs/examples/island-<n>, results/examples_island.json
+
 Writes docs/examples/<n>/{query.txt,table.csv,map.png} and results/examples.json.
 """
 import json
@@ -9,7 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-os.environ.setdefault("SGMP_DATA", "extract")  # these questions are about the two-area extract
+ISLAND = "island" in sys.argv[1:]
+os.environ["SGMP_DATA"] = "island" if ISLAND else "extract"
 
 from sgmp.cli import ask  # noqa: E402
 from sgmp.render import summary_line, write_outputs  # noqa: E402
@@ -19,6 +23,11 @@ QUESTIONS = [
     "how much land near Bishan MRT is zoned business?",
     "what is the land use mix near Bishan MRT?",
     "list white sites in Downtown Core",
+]
+QUESTIONS_ISLAND = [
+    "what is the land use mix within 800 m of Woodlands MRT?",
+    "how many residential parcels in Queenstown have a plot ratio of 4.2 and above?",
+    "10 largest parks in Tampines",
 ]
 
 
@@ -38,12 +47,12 @@ def row(q, res):
 
 def main():
     out = []
-    for i, q in enumerate(QUESTIONS, 1):
+    for i, q in enumerate(QUESTIONS_ISLAND if ISLAND else QUESTIONS, 1):
         res, name = ask(q)
-        write_outputs(q, res, ROOT / "docs" / "examples" / str(i), name)
+        write_outputs(q, res, ROOT / "docs" / "examples" / (f"island-{i}" if ISLAND else str(i)), name)
         out.append(row(q, res))
         print(q, "->", out[-1]["answer"])
-    (ROOT / "results" / "examples.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    (ROOT / "results" / ("examples_island.json" if ISLAND else "examples.json")).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

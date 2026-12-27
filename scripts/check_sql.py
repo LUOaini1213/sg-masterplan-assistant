@@ -4,11 +4,13 @@ python scripts/check_sql.py duckdb
 python scripts/check_sql.py postgis "host=localhost user=postgres password=... dbname=postgres"
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+os.environ["SGMP_DATA"] = "island"
 from sgmp.data import load  # noqa: E402
 from sgmp.dsl import to_sql, validate  # noqa: E402
 from sgmp.engine import execute  # noqa: E402
@@ -74,6 +76,12 @@ def postgis_run(dsn):
                     copy.write_row([*r[:-1], _ewkb(r[-1])])
     con.execute(INDEXES)
     con.execute("SET default_transaction_read_only = on")  # from here on nothing can be changed
+    try:
+        con.execute("DELETE FROM mrt_stations")
+    except psycopg.errors.ReadOnlySqlTransaction:
+        pass
+    else:
+        raise SystemExit("this session can write")
     return lambda sql: con.execute(sql).fetchall()
 
 
@@ -112,6 +120,8 @@ def main(engine, *dsn):
     for q in bad:
         print("DIFFERENT:", json.dumps(q))
     print(f"{engine}: {len(qs) - len(bad)} of {len(qs)} queries give the tool's own answer")
+    (ROOT / "results" / f"sql_{engine}.json").write_text(json.dumps({"n_queries": len(qs), "n_same": len(qs) - len(bad)}) + "\n",
+                                                        encoding="utf-8", newline="\n")
     return 1 if bad else 0
 
 

@@ -83,6 +83,7 @@ def test_refusals(q):
     "parcels in Bishan with GPR no higher than 2",
     "parcels in Bishan with GPR between 2 and 3",
     "parcels in Bishan with GPR over 3 and under 5",
+    "parcels in Bishan with GPR below 5 and over 3",
     "parcels in Bishan with more than 3 GPR",
     "non-residential land in Bishan",
     "which parcels in Bishan are larger than 1 ha?",
