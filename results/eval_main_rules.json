@@ -10,7 +10,7 @@
  "parser": "rules",
  "question_set": "main",
  "area_rtol": 0.001,
- "median_seconds_per_question": 0.002,
+ "median_seconds_per_question": 0.003,
  "outcomes": [
   {
    "id": "A01",
@@ -838,7 +838,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "addresses are not in the data: name a planning area, a subzone or a station"
+    "reason": "parcels cannot be asked for by a number: name a planning area, a subzone or a station"
    }
   },
   {

@@ -76,12 +76,13 @@ def same_query(name):
     return f"{sum(norm(o['parsed']) == norm(o['gold']) for o in rows)}/{len(rows)}"
 
 
-UNSEEN = [f"eval_{s}_rules_first_run.json" for s in ("heldout", "island", "island2", "island3")]
+UNSEEN = [f"eval_{s}_rules_first_run.json" for s in ("heldout", "island", "island2", "island3", "island4")]
 
 
 def unseen(key):
     """Added up over the first runs of all sets that were written without sight of the parser."""
-    return str(sum(_results(f)[key] for f in UNSEEN))
+    keys = ("n_answerable", "n_refusal_items") if key == "n_all" else (key,)
+    return str(sum(_results(f)[k] for f in UNSEEN for k in keys))
 
 
 def walk_table(rows):

@@ -3,6 +3,7 @@ import csv
 import functools
 import http.server
 import io
+import re
 import threading
 from pathlib import Path
 from urllib.parse import quote
@@ -243,7 +244,7 @@ def test_failed_files_leave_a_message(page, site):
 def test_the_brief_of_every_planning_area(page, site):
     page.goto(f"{site}#brief=PUNGGOL")
     page.wait_for_selector("#brief h2")
-    assert page.inner_text("#brief h2") == "Punggol at a glance" and page.locator("#brief .bar").count() == 12
+    assert page.inner_text("#brief h2") == "Punggol at a glance" and page.locator("#brief .bar").count() == 9
     names = page.eval_on_selector_all("#brief select option", "o => o.map(x => x.value)")
     assert len(names) == 55
     for n in ("NORTH-EASTERN ISLANDS", "DOWNTOWN CORE", "STRAITS VIEW"):  # no homes at all, many uses, very small
@@ -306,6 +307,57 @@ def test_an_unknown_brief_link_says_so(page, site):
 def test_notes_about_the_reading(page, site):
     ask(page, site, "How many schools around Tampines?")
     assert "For the whole planning area ask 'in Tampines'" in page.inner_text("#answer")
+
+
+def test_more_than_a_distance_says_that_the_total_is_low(page, site):
+    said = ask(page, site, "How much land in Changi is more than 800 m from a station?")
+    assert "lie wholly more than 800 m" in said and "on the low side" in page.inner_text("#answer")
+
+
+def test_a_list_and_its_pop_ups_use_the_same_distance(page, site):
+    ask(page, site, "10 largest residential parcels in Novena more than 800 m from a station")
+    with page.expect_download() as d:
+        page.click("text=Download table")
+    rows = list(csv.DictReader(io.StringIO(Path(d.value.path()).read_text(encoding="utf-8-sig"))))
+    assert len(rows) == 10 and all(float(r["line_to_nearest_exit_m"]) > 800 for r in rows)
+
+
+def test_a_change_says_what_it_dropped(page, site):
+    ask(page, site, "How much residential land in Bishan is within 800 m of Marymount MRT?")
+    page.click("#reading summary")
+    where = page.locator("#reading input[aria-label=Where]")
+    where.fill("Bishan (planning area)")
+    where.dispatch_event("change")
+    page.wait_for_function("document.querySelector('#answer').innerText.includes('Dropped with this change')")
+    note = page.inner_text("#answer")
+    assert "800 m around Marymount station" in note and "limit to Bishan" not in note
+
+
+def test_the_map_is_cleared_when_shapes_fail(page, site):
+    ask(page, site, "parks in Bedok")
+    page.wait_for_function("document.querySelector('#legend').innerText.includes('Park')")
+    page.route("**/data/shapes/**", lambda r: r.fulfill(status=200, body="{", content_type="application/json"))
+    page.fill("#question", "parks in Tampines")
+    page.press("#question", "Enter")
+    page.wait_for_function("document.querySelector('#legend').innerText.includes('could not be loaded')")
+
+
+@pytest.mark.parametrize("area", ["PUNGGOL", "DOWNTOWN CORE", "TANGLIN", "NOVENA", "BEDOK"])
+def test_a_brief_prints_on_one_page(page, site, area):
+    page.goto(f"{site}#brief={quote(area)}")
+    page.wait_for_selector("#brief h2")
+    margin = {k: "0.4in" for k in ("top", "right", "bottom", "left")}
+    assert len(re.findall(rb"/Type\s*/Page\b", page.pdf(format="A4", margin=margin))) == 1
+
+
+def test_a_start_that_failed_answers_every_try(page, site):
+    page.route("**/data/index.json", lambda r: r.fulfill(status=200, body="{", content_type="application/json"))
+    page.goto(site)
+    page.wait_for_selector("#answer .note")
+    page.fill("#question", "parks in Bedok")
+    page.press("#question", "Enter")
+    page.wait_for_timeout(300)
+    assert "Please reload" in page.inner_text("#answer")
 
 
 def test_the_licences_are_linked(page, site):

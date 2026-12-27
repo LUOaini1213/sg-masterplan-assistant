@@ -10,6 +10,7 @@ import pytest
 import shapely
 
 from sgmp.cli import ask
+from sgmp.data import load, station_distance
 from sgmp.dsl import to_sql
 from sgmp.engine import execute
 from sgmp.parser_rules import norm, parse, read, unread
@@ -101,7 +102,7 @@ def key_data():
     return compute_expected.island()
 
 
-@pytest.mark.parametrize("exam", ["island", "island2", "island3"])
+@pytest.mark.parametrize("exam", ["island", "island2", "island3", "island4"])
 def test_the_stored_exam_still_scores_the_same(exam, key_data):
     """The first run cannot be repeated, but its stored queries can be scored again."""
     asked = [json.loads(x) for x in (ROOT / "eval" / f"{exam}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -259,6 +260,7 @@ def test_the_sql_of_a_walk_is_the_right_way_round():
 
 def test_the_walk_is_longer_than_the_line_to_the_same_exit():
     far = pq.read_table(DATA_DIR / "walk.parquet").to_pandas()
+    assert np.allclose(station_distance().to_numpy(), far.set_index("OBJECTID").LINE_M.reindex(load()["landuse"].OBJECTID).to_numpy(), atol=.06)
     assert len(far) == 113369 and far.notna().all().all() and (far.WALK_M >= far.LINE_M - .5).all()
     here = far[far.WALK_M < 99999]
     assert 1.2 < (here.WALK_M / here.LINE_M)[here.LINE_M > 500].median() < 1.6
@@ -269,7 +271,7 @@ def test_the_walk_is_longer_than_the_line_to_the_same_exit():
 def test_the_finding_is_about_land_and_not_about_parcels():
     w = json.loads((ROOT / "results" / "walk.json").read_text(encoding="utf-8"))
     near = w["within"]["800"]
-    assert near["walk"] < near["line"] and all(a["walk"] <= a["line"] for a in w["areas"])
+    assert near["walk_low"] < near["walk"] < near["walk_high"] < near["line"] and all(a["walk_low"] <= a["walk"] <= a["walk_high"] <= a["line"] for a in w["areas"])
     # the circles drawn with shapely give the same share as the points
     lu = [(p, g) for p, g in compute_expected.island()[0] if p["LU_DESC"] in ("RESIDENTIAL", "RESIDENTIAL / INSTITUTION", "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "COMMERCIAL & RESIDENTIAL")]
     assert abs(sum(g.area for _, g in lu) / 1e4 - w["homes_ha"]) < 1

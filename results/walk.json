@@ -5,18 +5,26 @@
  "within": {
   "400": {
    "line": 0.2995,
-   "walk": 0.1493
+   "walk": 0.1493,
+   "walk_low": 0.128,
+   "walk_high": 0.2108
   },
   "800": {
    "line": 0.6911,
-   "walk": 0.4559
+   "walk": 0.4559,
+   "walk_low": 0.4287,
+   "walk_high": 0.5277
   },
   "1200": {
    "line": 0.8801,
-   "walk": 0.6991
+   "walk": 0.6991,
+   "walk_low": 0.6793,
+   "walk_high": 0.7608
   }
  },
  "looks_near_ha": 3304,
+ "looks_near": 0.235,
+ "of_that_line_over_600": 0.676,
  "of_that_800_to_1000": 0.564,
  "median_detour": 1.4,
  "areas": [
@@ -24,265 +32,353 @@
    "area": "ANG MO KIO",
    "ha": 629.4,
    "line": 0.669,
-   "walk": 0.4175
+   "walk": 0.4175,
+   "walk_low": 0.385,
+   "walk_high": 0.5215
   },
   {
    "area": "BEDOK",
    "ha": 1058.9,
    "line": 0.9044,
-   "walk": 0.5679
+   "walk": 0.5679,
+   "walk_low": 0.5272,
+   "walk_high": 0.6675
   },
   {
    "area": "BISHAN",
    "ha": 350.4,
    "line": 0.7379,
-   "walk": 0.5253
+   "walk": 0.5253,
+   "walk_low": 0.493,
+   "walk_high": 0.599
   },
   {
    "area": "BUKIT BATOK",
    "ha": 418.8,
    "line": 0.6427,
-   "walk": 0.3807
+   "walk": 0.3807,
+   "walk_low": 0.3598,
+   "walk_high": 0.4538
   },
   {
    "area": "BUKIT MERAH",
    "ha": 502.1,
    "line": 0.8696,
-   "walk": 0.5901
+   "walk": 0.5901,
+   "walk_low": 0.557,
+   "walk_high": 0.7125
   },
   {
    "area": "BUKIT PANJANG",
    "ha": 322.3,
    "line": 0.9015,
-   "walk": 0.7781
+   "walk": 0.7781,
+   "walk_low": 0.7558,
+   "walk_high": 0.8193
   },
   {
    "area": "BUKIT TIMAH",
    "ha": 1107.8,
    "line": 0.5644,
-   "walk": 0.3008
+   "walk": 0.3008,
+   "walk_low": 0.2786,
+   "walk_high": 0.3221
   },
   {
    "area": "CHANGI",
    "ha": 18.9,
    "line": 0.0,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "CHOA CHU KANG",
    "ha": 324.5,
    "line": 0.8951,
-   "walk": 0.6841
+   "walk": 0.6841,
+   "walk_low": 0.6468,
+   "walk_high": 0.7677
   },
   {
    "area": "CLEMENTI",
    "ha": 353.4,
    "line": 0.3869,
-   "walk": 0.2139
+   "walk": 0.2139,
+   "walk_low": 0.1994,
+   "walk_high": 0.264
   },
   {
    "area": "DOWNTOWN CORE",
    "ha": 11.5,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 1.0,
+   "walk_high": 1.0
   },
   {
    "area": "GEYLANG",
    "ha": 359.2,
    "line": 0.9637,
-   "walk": 0.8474
+   "walk": 0.8474,
+   "walk_low": 0.8174,
+   "walk_high": 0.887
   },
   {
    "area": "HOUGANG",
    "ha": 580.0,
    "line": 0.6542,
-   "walk": 0.3045
+   "walk": 0.3045,
+   "walk_low": 0.2718,
+   "walk_high": 0.3925
   },
   {
    "area": "JURONG EAST",
    "ha": 258.1,
    "line": 0.468,
-   "walk": 0.2311
+   "walk": 0.2311,
+   "walk_low": 0.2055,
+   "walk_high": 0.3128
   },
   {
    "area": "JURONG WEST",
    "ha": 490.1,
    "line": 0.5105,
-   "walk": 0.3118
+   "walk": 0.3118,
+   "walk_low": 0.2894,
+   "walk_high": 0.3891
   },
   {
    "area": "KALLANG",
    "ha": 295.7,
    "line": 0.9999,
-   "walk": 0.8704
+   "walk": 0.8704,
+   "walk_low": 0.8379,
+   "walk_high": 0.9203
   },
   {
    "area": "MANDAI",
    "ha": 10.7,
    "line": 0.0,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "MARINA EAST",
    "ha": 35.0,
    "line": 0.5929,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "MARINA SOUTH",
    "ha": 6.0,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 1.0,
+   "walk_high": 1.0
   },
   {
    "area": "MARINE PARADE",
    "ha": 246.0,
    "line": 0.974,
-   "walk": 0.7735
+   "walk": 0.7735,
+   "walk_low": 0.7387,
+   "walk_high": 0.8072
   },
   {
    "area": "MUSEUM",
    "ha": 5.3,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 1.0,
+   "walk_high": 1.0
   },
   {
    "area": "NEWTON",
    "ha": 73.2,
    "line": 0.9934,
-   "walk": 0.6605
+   "walk": 0.6605,
+   "walk_low": 0.6141,
+   "walk_high": 0.7462
   },
   {
    "area": "NOVENA",
    "ha": 480.3,
    "line": 0.6271,
-   "walk": 0.3039
+   "walk": 0.3039,
+   "walk_low": 0.2775,
+   "walk_high": 0.3515
   },
   {
    "area": "ORCHARD",
    "ha": 13.1,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 1.0,
+   "walk_high": 1.0
   },
   {
    "area": "OUTRAM",
    "ha": 34.7,
    "line": 1.0,
-   "walk": 0.9578
+   "walk": 0.9578,
+   "walk_low": 0.9315,
+   "walk_high": 0.9874
   },
   {
    "area": "PASIR RIS",
    "ha": 431.0,
    "line": 0.221,
-   "walk": 0.1193
+   "walk": 0.1193,
+   "walk_low": 0.1068,
+   "walk_high": 0.1509
   },
   {
    "area": "PAYA LEBAR",
    "ha": 0.4,
    "line": 0.0,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "PUNGGOL",
    "ha": 390.4,
    "line": 0.9247,
-   "walk": 0.7774
+   "walk": 0.7774,
+   "walk_low": 0.7617,
+   "walk_high": 0.813
   },
   {
    "area": "QUEENSTOWN",
    "ha": 528.3,
    "line": 0.7381,
-   "walk": 0.4602
+   "walk": 0.4602,
+   "walk_low": 0.429,
+   "walk_high": 0.5635
   },
   {
    "area": "RIVER VALLEY",
    "ha": 95.3,
    "line": 1.0,
-   "walk": 0.981
+   "walk": 0.981,
+   "walk_low": 0.9625,
+   "walk_high": 1.0
   },
   {
    "area": "ROCHOR",
    "ha": 42.3,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 0.9953,
+   "walk_high": 1.0
   },
   {
    "area": "SEMBAWANG",
    "ha": 392.3,
    "line": 0.5165,
-   "walk": 0.3231
+   "walk": 0.3231,
+   "walk_low": 0.2952,
+   "walk_high": 0.3844
   },
   {
    "area": "SENGKANG",
    "ha": 415.7,
    "line": 0.9956,
-   "walk": 0.8861
+   "walk": 0.8861,
+   "walk_low": 0.8679,
+   "walk_high": 0.931
   },
   {
    "area": "SERANGOON",
    "ha": 555.4,
    "line": 0.4198,
-   "walk": 0.2895
+   "walk": 0.2895,
+   "walk_low": 0.278,
+   "walk_high": 0.3094
   },
   {
    "area": "SINGAPORE RIVER",
    "ha": 24.3,
    "line": 1.0,
-   "walk": 1.0
+   "walk": 1.0,
+   "walk_low": 1.0,
+   "walk_high": 1.0
   },
   {
    "area": "SOUTHERN ISLANDS",
    "ha": 50.5,
    "line": 0.0,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "SUNGEI KADUT",
    "ha": 148.9,
    "line": 0.7166,
-   "walk": 0.1227
+   "walk": 0.1227,
+   "walk_low": 0.0915,
+   "walk_high": 0.6369
   },
   {
    "area": "TAMPINES",
    "ha": 661.1,
    "line": 0.7622,
-   "walk": 0.4923
+   "walk": 0.4923,
+   "walk_low": 0.4519,
+   "walk_high": 0.5943
   },
   {
    "area": "TANGLIN",
    "ha": 464.1,
    "line": 0.8104,
-   "walk": 0.354
+   "walk": 0.354,
+   "walk_low": 0.3248,
+   "walk_high": 0.4106
   },
   {
    "area": "TENGAH",
    "ha": 193.2,
    "line": 0.0075,
-   "walk": 0.0
+   "walk": 0.0,
+   "walk_low": 0.0,
+   "walk_high": 0.0
   },
   {
    "area": "TOA PAYOH",
    "ha": 372.0,
    "line": 0.8082,
-   "walk": 0.6113
+   "walk": 0.6113,
+   "walk_low": 0.585,
+   "walk_high": 0.6994
   },
   {
    "area": "WESTERN WATER CATCHMENT",
    "ha": 49.7,
    "line": 0.3309,
-   "walk": 0.0492
+   "walk": 0.0492,
+   "walk_low": 0.0404,
+   "walk_high": 0.0638
   },
   {
    "area": "WOODLANDS",
    "ha": 511.4,
    "line": 0.8315,
-   "walk": 0.5244
+   "walk": 0.5244,
+   "walk_low": 0.4777,
+   "walk_high": 0.6669
   },
   {
    "area": "YISHUN",
    "ha": 739.2,
    "line": 0.4554,
-   "walk": 0.262
+   "walk": 0.262,
+   "walk_low": 0.2378,
+   "walk_high": 0.3248
   }
  ],
  "network_points": 1284676,

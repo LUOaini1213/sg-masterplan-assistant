@@ -96,10 +96,10 @@ MUTANTS = [
     ("M51", "src/sgmp/parser_rules.py", '(?: than)?\\b|\\bat or (?:above|over)\\b"', '(?: than)?\\b"', "'at or above 2.8' read as above 2.8"),
     ("M52", "src/sgmp/parser_rules.py", '(r"\\bw/o\\b", "without"), ', "", "'w/o roads' answered with the roads"),
     ("M53", "src/sgmp/parser_rules.py", 'if re.search(BESIDE_USE, named):', "if False:", "'near a park' answered with the parks added"),
-    ("M54", "src/sgmp/parser_rules.py", 'if any(re.search(p, named) for p in ABOUT_PLACES):', "if False:", "'how many subzones' answered with parcels"),
-    ("M55", "src/sgmp/parser_rules.py", "r\"\\s+\" + THING, body) for p in places):", "r\"\\s+\" + THING, body) for p in ()):", "'Orchard Road' read as Orchard and roads"),
+    ("M54", "src/sgmp/parser_rules.py", 'if any(re.search(p, kinds) for p in ABOUT_PLACES):', "if False:", "'how many subzones' answered with parcels"),
+    ("M55", "src/sgmp/parser_rules.py", "+ THING, body) for p in places)", "+ THING, body) for p in ())", "'Orchard Road' read as Orchard and roads"),
     ("M56", "src/sgmp/parser_rules.py", "if re.search(ORDINAL, rest):", "if False:", "'the 2nd largest' answered with the largest"),
-    ("M57", "src/sgmp/parser_rules.py", 'measure = "area" if first or sized and not counted else "count"', 'measure = "count"', "'most hectares of hotel sites' answered by number"),
+    ("M57", "src/sgmp/parser_rules.py", 'measure = "area" if first or not counted and (sized or word == "most" and mass) else "count"', 'measure = "count"', "'most hectares of hotel sites' answered by number"),
     ("M58", "src/sgmp/parser_rules.py", 'measure = "count" if many or', 'measure = "count" if', "'how many parks in each planning area' ranked by land"),
     ("M59", "src/sgmp/parser_rules.py", "elif one and (units or much) or", "elif", "'how big is the largest park' answered with a list"),
     ("M60", "src/sgmp/parser_rules.py", 'if spans > 1 and "gpr" in q and', "if False and", "a plot ratio limit for one land use applied to two"),
@@ -107,6 +107,15 @@ MUTANTS = [
     ("M62", "src/sgmp/parser_rules.py", 'return no(ONE_PLACE)\n    if not st and', 'pass\n    if not st and', "the second of two stations dropped"),
     ("M63", "src/sgmp/parser_rules.py", 'if w == "1" and', 'if w and', "words that were not used not named"),
     ("M64", "src/sgmp/parser_rules.py", '"Read as two zones.', '"', "'commercial and residential' without a word about the mixed zone"),
+    # how the parts of a question are joined, which the third review found
+    ("M65", "src/sgmp/parser_rules.py", "why = joined_wrongly(marked(", "why = None and joined_wrongly(marked(", "the joints of a question are not checked"),
+    ("M66", "src/sgmp/parser_rules.py", 'return TWO_CONDITIONS if re.search(r"\\bor\\b", t) else None', "return None", "'GPR above 3 or near a station' answered as both"),
+    ("M67", "src/sgmp/parser_rules.py", 'return ONE_PLACE  # "near Orchard', 'pass  # "near Orchard', "two stations that share one 'MRT' read as one"),
+    ("M68", "src/sgmp/parser_rules.py", "    if part and spans == 1:", "    if False:", "mosques counted as all places of worship without a word"),
+    ("M69", "src/sgmp/data.py", "exits.sindex.nearest(", 'd["stations"].geometry.sindex.nearest(', "distances end at the middle of a station, not at its exits"),
+    ("M70", "src/sgmp/parser_rules.py", ' or "=/=" in p and re.search(p, signs)', "", "'land in Bishan - roads' answered with the roads"),
+    ("M71", "src/sgmp/parser_rules.py", 'n = re.sub(r"\\b" + w + r"\\b", min(near)[1], n)', "pass", "slips of the pen said to be put right, but not put right"),
+    ("M72", "src/sgmp/parser_rules.py", '(r"\\s+/\\s+institution\\b", "/institution"), ', "", "'Commercial / Institution' read as commercial"),
 ]
 
 

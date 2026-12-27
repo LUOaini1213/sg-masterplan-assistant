@@ -101,7 +101,7 @@ export function toSql(q: Query): string {
       `  SELECT ST_Buffer(geom, ${num(q.near.radius_m)}, 16) AS buffer FROM mrt_stations\n  WHERE station = ${text(q.near.station)})\n`;
   }
   if (q.access?.by === "walk") where.push(`walk_m ${q.access.cmp === "within" ? "<=" : ">"} ${num(q.access.distance_m)}  -- walk to the nearest station exit, worked out beforehand; 99999 where there is no route`);
-  else if (q.access) where.push(`${q.access.cmp === "beyond" ? "NOT " : ""}EXISTS (SELECT 1 FROM mrt_stations AS s\n` +
+  else if (q.access) where.push(`${q.access.cmp === "beyond" ? "NOT " : ""}EXISTS (SELECT 1 FROM station_exits AS s\n` +
     `              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, ${num(q.access.distance_m)}))`);
   if (q.op === "rank") where.push(`${q.by} <> ''  -- a few parcels lie in none`);
   let sql = `${head}SELECT ${select}\nFROM mp2025_landuse${head ? ", around" : ""}  -- EPSG:3414, metres`;

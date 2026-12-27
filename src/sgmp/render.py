@@ -38,8 +38,9 @@ def query_text(question, res, parser_name):
              f"Answer: {summary_line(res)}",
              "Units: area in square metres (m2) and hectares (ha), computed in SVY21 (EPSG:3414).",
              "GPR = gross plot ratio as zoned; LND/EVA/SDP/NA codes are not numeric.",
-             "Near-station queries: a parcel counts if it touches the buffer; its area is "
-             "only the part inside the buffer.",
+             *(["Around a named station only the part of a parcel inside the circle is counted."] if "near" in res.query else []),
+             *(["Distance to any station: a parcel is measured from its nearest edge to the nearest exit and counts as a whole."]
+               if "access" in res.query else []),
              f"Data: {DATA_VINTAGE}. Coverage: {'all planning areas' if WHOLE_ISLAND else ', '.join(COVERAGE) + ' only'}.",
              "Parcels are assigned to a planning area/subzone by their representative point."]
     lines += [f"Warning: {w}" for w in res.warnings]

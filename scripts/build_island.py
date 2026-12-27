@@ -50,10 +50,11 @@ def main(raw):
     lu = lu[["OBJECTID", "LU_DESC", "GPR", "PLN_AREA_N", "SUBZONE_N", "SHAPE_AREA", "geometry"]].sort_values("OBJECTID")
     ex = gpd.read_file(f["mrt_exit"]).to_crs(CRS)
     ex["STATION"] = station_names(ex.STATION_NA)
+    exits = ex.assign(KIND=ex.STATION_NA.str.extract(r"(MRT|LRT) STATION$")[0].fillna("MRT"))[["STATION", "KIND", "geometry"]].sort_values(["STATION", "KIND"], kind="stable")
     st = ex.dissolve("STATION").centroid.rename("geometry").reset_index()
     st = gpd.GeoDataFrame(st, geometry="geometry", crs=CRS)[["STATION", "geometry"]].sort_values("STATION")
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, g in (("landuse", lu), ("planning_areas", pa), ("subzones", sz), ("mrt_stations", st)):
+    for name, g in (("landuse", lu), ("planning_areas", pa), ("subzones", sz), ("mrt_stations", st), ("station_exits", exits)):
         g.reset_index(drop=True).to_parquet(OUT / f"{name}.parquet", compression="zstd", compression_level=15)
     manifest = {
         "planning_areas_in_extract": sorted(pa.PLN_AREA_N),
@@ -61,7 +62,7 @@ def main(raw):
         "crs": f"EPSG:{CRS}",
         "parcel_assignment": "parcel representative point within MP2025 planning area / MP2019 subzone",
         "station_point": "centroid of the station's LTA exit points, MRT and LRT exits together",
-        "counts": {"landuse": len(lu), "planning_areas": len(pa), "subzones": len(sz), "mrt_stations": len(st)},
+        "counts": {"landuse": len(lu), "planning_areas": len(pa), "subzones": len(sz), "mrt_stations": len(st), "station_exits": len(exits)},
         "broken_shapes_repaired": broken,
         "specks_left_out": len(specks),
         "largest_speck_m2": round(float(specks.SHAPE_AREA.max()), 3) if len(specks) else 0,

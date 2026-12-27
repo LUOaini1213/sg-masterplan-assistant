@@ -19,6 +19,7 @@ TABLES = """
 CREATE TABLE mp2025_landuse (objectid integer PRIMARY KEY, lu_desc text NOT NULL, gpr text, gpr_numeric double precision, walk_m double precision,
                              planning_area text NOT NULL, subzone text NOT NULL, geom {geom} NOT NULL);
 CREATE TABLE mrt_stations (station text PRIMARY KEY, geom {geom} NOT NULL);
+CREATE TABLE station_exits (station text NOT NULL, geom {geom} NOT NULL);
 """
 INDEXES = """
 CREATE INDEX landuse_geom ON mp2025_landuse USING gist (geom);
@@ -60,6 +61,11 @@ def stations():
     return list(zip(st.STATION, st.geometry.to_wkb()))
 
 
+def exits():
+    ex = load()["exits"]
+    return list(zip(ex.STATION, ex.geometry.to_wkb()))
+
+
 def duckdb_run():
     import duckdb
     import pandas as pd
@@ -71,6 +77,8 @@ def duckdb_run():
     st = pd.DataFrame(stations(), columns=["station", "wkb"])  # noqa: F841
     con.execute("INSERT INTO mp2025_landuse SELECT * REPLACE (ST_GeomFromWKB(wkb) AS wkb) FROM lu")
     con.execute("INSERT INTO mrt_stations SELECT station, ST_GeomFromWKB(wkb) FROM st")
+    ex = pd.DataFrame(exits(), columns=["station", "wkb"])  # noqa: F841
+    con.execute("INSERT INTO station_exits SELECT station, ST_GeomFromWKB(wkb) FROM ex")
     return lambda sql: con.execute(sql).fetchall()
 
 
@@ -78,10 +86,10 @@ def postgis_run(dsn):
     import psycopg
     con = psycopg.connect(dsn, autocommit=True)
     con.execute("CREATE EXTENSION IF NOT EXISTS postgis")
-    con.execute("DROP TABLE IF EXISTS mp2025_landuse, mrt_stations")
+    con.execute("DROP TABLE IF EXISTS mp2025_landuse, mrt_stations, station_exits")
     con.execute(TABLES.format(geom="geometry(Geometry, 3414)"))
     with con.cursor() as cur:
-        for table, data in (("mp2025_landuse", rows()), ("mrt_stations", stations())):
+        for table, data in (("mp2025_landuse", rows()), ("mrt_stations", stations()), ("station_exits", exits())):
             with cur.copy(f"COPY {table} FROM STDIN") as copy:
                 for r in data:
                     copy.write_row([*r[:-1], _ewkb(r[-1])])
@@ -119,7 +127,7 @@ def same(q, got):
 
 
 def queries():
-    asked = [json.loads(x)["gold"] for f in ("island", "island2", "island3") for x in (ROOT / "eval" / f"{f}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
+    asked = [json.loads(x)["gold"] for f in ("island", "island2", "island3", "island4") for x in (ROOT / "eval" / f"{f}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
     return QUERIES + [q for q in asked if q["op"] != "refuse"]
 
 

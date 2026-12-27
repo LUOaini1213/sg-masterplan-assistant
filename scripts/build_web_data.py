@@ -59,7 +59,8 @@ def outlines(g, name, tolerance):
 def exams():
     """The first run of every question set, for the page that says how the tool was tested."""
     sets = [("eval_main_rules_first_run", "Two areas, known while the tool was built"), ("eval_heldout_rules_first_run", "Two areas, unseen"),
-            ("eval_island_rules_first_run", "Whole island, unseen"), ("eval_island2_rules_first_run", "Rankings, distances and totals, unseen"), ("eval_island3_rules_first_run", "Everyday wording and walks, unseen")]
+            ("eval_island_rules_first_run", "Whole island, unseen"), ("eval_island2_rules_first_run", "Rankings, distances and totals, unseen"), ("eval_island3_rules_first_run", "Everyday wording and walks, unseen"),
+            ("eval_island4_rules_first_run", "After a rewrite, unseen")]
     keys = ("n_answerable", "n_correct", "n_refusal_items", "n_refused")
     read = {f: json.loads((ROOT / "results" / f"{f}.json").read_text(encoding="utf-8")) for f, _ in sets}
     sql = json.loads((ROOT / "results" / "sql_duckdb.json").read_text(encoding="utf-8"))
@@ -76,7 +77,7 @@ def rule_book():
     lists = ("UNSAFE OUT_OF_SCOPE HOMES NUM TIDY KINDS UNREADABLE ABOUT_PLACES BESIDE_USE ALSO_USE BOTH_SIDES COMPARED CMP_WORDS ACCESS NEAR_ANY MINUTES "
              "METRES_A_MINUTE AWAY INSIDE CLOSE_TO RAIL DISTANCE THING RANK_KIND RANK ISLAND ASKED_USE GPR GPR_CMPS GPR_IS AFTER_GPR BY_GPR BY_AREA "
              "ONE_LARGEST ORDINAL PLACE_KIND PLACE_ONLY USE PHRASES HARMLESS USED_BY COMMON_WORDS ZONING_WORDS LRT_TOWNS NUMBER_WORDS ONE_PLACE ONE_LIMIT "
-             "STATIONS_ONLY ONE_USE NOT_PLACES BUILDINGS").split()
+             "STATIONS_ONLY ONE_USE NOT_PLACES BUILDINGS USE_ROAD JOIN TWO_CONDITIONS SIDE_BY_SIDE VOCABULARY NOT_SLIPS INTRO PART_OF_A_ZONE").split()
     plain = {k: sorted(v) if isinstance(v, set) else v for k, v in ((k, getattr(rules, k)) for k in lists)}
     return plain | {"DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
                     "LAND_USE_CODES": vocab.LAND_USE_CODES}
@@ -87,14 +88,14 @@ def main(out=ROOT / "web" / "public" / "data"):
     d = load()
     far = pd.read_parquet(DATA_DIR / "walk.parquet").set_index("OBJECTID")
     lu = d["landuse"].assign(dist=station_distance())
-    lu = lu.assign(walk=lu.OBJECTID.map(far.WALK_M), line=lu.OBJECTID.map(far.LINE_M))
+    lu = lu.assign(walk=lu.OBJECTID.map(far.WALK_M))
     areas = [*sorted(d["planning_areas"].PLN_AREA_N), ""]
     region = dict(zip(d["planning_areas"].PLN_AREA_N, d["planning_areas"].REGION_N))
     subzones = [*sorted(d["subzones"].SUBZONE_N), ""]
     sz_no = {s: i for i, s in enumerate(subzones)}
     codes, gprs = vocab.LAND_USE_CODES, sorted(lu.GPR.fillna("").unique())
     code_no, gpr_no = ({v: i for i, v in enumerate(x)} for x in (codes, gprs))
-    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm", "walk", "line")}, 0
+    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm", "walk")}, 0
     for n, a in enumerate(areas):
         p = lu[lu.PLN_AREA_N == a].sort_values("OBJECTID")
         x0, y0, x1, y1 = (round(v) for v in p.total_bounds)
@@ -107,7 +108,6 @@ def main(out=ROOT / "web" / "public" / "data"):
         table["half_cm2"] += [round(v * 20000) for v in p.AREA_M2]  # corners on a 1 cm grid: the area is a whole number of these
         table["cm"] += [math.ceil(v * 100) for v in p.dist]  # rounded up: 800.002 m is more than 800 m
         table["walk"] += [round(v * 10) for v in p.walk]  # decimetres, as in walk.parquet; 999990 where there is no route
-        table["line"] += [round(v) for v in p.line]  # metres in a straight line to the nearest exit, to be shown beside the walk
     st = d["stations"]
     sizes = {
         "rules.json": write(out / "rules.json", rule_book()),

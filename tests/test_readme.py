@@ -9,7 +9,7 @@ import build_readme
 # Numbers allowed to appear literally in the template (not results): dataset vintages,
 # licence version, CRS code, fixed design parameters, and counts of UX tasks.
 ALLOWED_STATIC = {"2019", "2025", "2026", "1.0", "3414", "400", "50", "2000", "3", "1", "2",
-                  "800", "200", "20"}  # the distance, the smallest area and the grid of scripts/build_walk.py
+                  "800", "200", "20", "600"}  # the distance, the smallest area and the grid of scripts/build_walk.py
 
 
 def _static_text(template):

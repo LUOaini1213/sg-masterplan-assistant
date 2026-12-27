@@ -8,6 +8,7 @@ reported, so that a condition is never dropped without a word. The page follows 
 with the lists below, which it gets from rules.json.
 """
 import re
+import unicodedata
 from functools import lru_cache
 
 from .dsl import DEFAULT_RADIUS, QueryError, names, validate
@@ -38,12 +39,15 @@ def norm(text):
     return " ".join(re.sub(r"[-()/]", " ", text).split())
 
 
+# Everyday words for one kind of place in a zone that holds several kinds: said in a note
+PART_OF_A_ZONE = ["church", "mosque", "temple", "hospital", "clinic", "polyclinic", "golf", "stadium", "university", "universities", "kindergarten", "office", "shopping", "mall",
+                  "factory", "factories", "warehouse", "airport", "port", "farm"]
 # Two subzones are called PARK and PORT. In a question about zoning these words are land uses,
 # so they count as places only in "Park subzone" and "Port subzone".
 ZONING_WORDS = {"park", "port"}
 # Names of places that are also everyday words: "museum sites in Singapore" does not mean the Museum planning area.
 LRT_TOWNS = {"BUKIT PANJANG", "CHOA CHU KANG", "PUNGGOL", "SENGKANG"}  # here "an MRT station" and "a station" differ
-COMMON_WORDS = ["boulevard", "cove", "downtown", "expo", "garden", "museum", "nature reserve", "orchard", "pending", "plantation",
+COMMON_WORDS = ["boulevard", "cove", "expo", "garden", "museum", "nature reserve", "pending", "plantation",
                 "promenade", "shipyard", "stadium"]
 # Everyday words first come from vocab.py; every code can also be asked for by its own name. "Commercial & Residential"
 # is one zone, but "commercial and residential" are two: only the first spelling, or "mixed use", means the zone.
@@ -58,17 +62,26 @@ CMP_WORDS = (r"(?:at least|at most|no less than|no more than|up to|over|above|un
              r"(?:more|less|greater|higher|lower|larger|bigger|smaller) than|[<>]=?)")
 # Other spellings of the same question. Applied first, in this order, to the question in lower case.
 TIDY = [
+    (r"\bno\.? of\b", "number of"),
     (r"['`\u2018\u2019]", ""),
+    (r"\b(?:can|could|would|will) you(?: please)?\b|\b(?:can|could|may) i (?:please )?(?:see|get|have|know)\b|\bi(?:d| would)? (?:like|want|need) (?:to (?:see|know|have|get|find)|the|a list of)\b", " "),
+    (r"(?<![\d.])\.(?=\d)", "0."), (r"\bmix(?:ed)?[- ]?use\b", "mixed use"), (r"\bparklands?\b", "park land"),
+    (r"\bcommercial\s*[/-]\s*residential\b|\bresidential\s*[/-]\s*commercial\b", "commercial and residential"),
+    (r"\s+/\s+institution\b", "/institution"), (r"\s+/\s+", ", "),
+    (r">\s*(?=\d+(?:\.\d+)?\s*(?:m|km|met|kilo))", " more than "), (r"<\s*(?=\d+(?:\.\d+)?\s*(?:m|km|met|kilo))", " less than "),
+    (r"\b(\d+(?:\.\d+)?)\s*(m|km)\s*\+", r"at least \1 \2"),
+    (r"\b(?:zoned|used|land|reserved|taken up|set aside) (?:for|by|as) (?:the )?(?:mrt|lrt|rail|railway|trains?)\b", "railuse"),
     (r"(\d),(?=\d{3}(?!\d))", r"\1"),                                                                  # 1,200 m
     (r"^\W*for (?:business|school|work)\s*[:,]", " "), (r"\bw/o\b", "without"), (r"\bunder (?:the )?(?:ura )?master plan\b", "master plan"), (r"\bmp ?(\d\d)\b", r"master plan 20\1"),
     (r"m\u00b2", "m2"), (r"\bsquare kilomet(?:re|er)s?\b|\bsq\.? ?km\b|\bkm2\b", "hectares"),
     (r"\bsq(?:uare)?\.?\s*(?:m|mtrs?|met(?:re|er)s?)\b", "sqm"),
     (r"\bcommercial\s*&\s*residential\b|\bzoned commercial and residential\b|\bc ?& ?r\b", MIXED),
     (r"\bland (?:zoned )?for homes\b", "homesland"),
-    (r"\b(?:b|business )([12])[- ]+(?:w|white)\b", r"business \1 white"), (r"\bbp[- ]+(?:w|white)\b", "business park white"),
+    (r"\b(?:b|business )([12])\s*[-/( ]\s*(?:w|white)\b\)?", r"business \1 white"), (r"\bbp[- ]+(?:w|white)\b", "business park white"),
+    (r"\b(b1|b2|business [12])\s+(?:light |heavy |general )?industrial\b", r"\1"), (r"\bindustrial\s*\(?\s*(b1|b2|business [12])\b\)?", r"\1"),
     (r"\bbp (?=land\b|sites?\b|plots?\b|parcels?\b)", "business park "),
     (r"\b(?:rail|railway|train|mrt|lrt) (?=land\b|plots?\b|parcels?\b|sites?\b)", "railuse "),
-    (r"\b(?:for |near |of )?my (?:own )?(?:business|school|office|factory|church|company|shop|mall|hotel)\b", "my"),
+    (r"\bfor my (?:own )?(?:business|school|office|company)\b|\bmy (?:office|school|shop|company) is in\b", " "),
     (r"\bhalf an? (?:km|kilomet(?:re|er))\b", "500 m"), (r"\b(?:a|one) (?:km|kilomet(?:re|er))\b", "1 km"),
     (r"\bamk\b", "ang mo kio"), (r"\bcck\b", "choa chu kang"), (r"\btpy\b", "toa payoh"),
     # "or equal to" first, before the strict words are read
@@ -78,7 +91,10 @@ TIDY = [
      r"|\b(?:below|under) or (?:at|equal(?: to)?)\b|\bnot (?:more|higher|over|above)(?: than)?\b|\bno higher than\b|\bnot exceeding\b", " at most "),
     (r"\b(gpr|plot ratio)(?=\d)", r"\1 "),                                                             # GPR3.0
     (NUM + r"\s*\+\s*(gpr|plot ratio)\b", r"\2 at least \1"),                                           # 3+ GPR
-    (r"\b(gpr|plot ratio)\s+(?:of\s+)?" + NUM + r"\s*\+", r"\1 at least \2"),
+    (r"\b(gpr|plot ratio)\b(?:\s*(?:is|are|of|=|:))*\s*" + NUM + r"\s*(?:\+|\u2191|up\b(?: only)?)", r"\1 at least \2"),  # GPR = 2.8+
+    (r"(?<!\w)(at least|at most|no less than|no more than|up to|above|over|more than|greater than|higher than|exceeding|below|under|less than|"
+     r"lower than|minimum|min|[<>])\s*" + NUM + r"\s+(?:gross\s+)?(gpr|plot ratio)\b(?!\s*(?:of\s+)?\d)", r"\3 \1 \2"),  # min 3 GPR
+    (r"(?<![\d.])" + NUM + r"\s+(?:gross\s+)?(gpr|plot ratio)\s+(?=(?:[a-z&]+\s+){0,3}(?:parcels?|plots?|sites?|land)\b)", r"\2 \1 "),  # 3 GPR residential plots
     (r"(?<!\w)(at least|at most|no less than|no more than|up to|above|over|more than|greater than|higher than|exceeding|below|under|"
      r"less than|lower than|minimum|min|[<>])\s+(?:an?\s+|the\s+)?(?:gross\s+)?(gpr|plot ratio)\s+(?:of\s+)?" + NUM, r"\2 \1 \3"),  # above GPR 3
     (r"(?<=[a-z\d])(?=[^\x00-\x7f])|(?<=[^\x00-\x7f])(?=[a-z\d])", " "),                                  # other scripts stand apart
@@ -91,6 +107,14 @@ KINDS = [
      "the tool counts, adds up and lists land: what a zone allows is in the Written Statement of the Master Plan"),
     (r"(?<![\d.])(?:19[5-9]\d|20(?:[01]\d|2[0-46-9]))\b(?!\s*(?:m|km|met\w*|kilo\w*|ha|hectares?|sqm|parcels?|plots?|sites?)\b)", ONE_PLAN),
     (r"\b(?:since|over time|trends?|histor\w+|used to be|years? ago|last year|next year)\b", ONE_PLAN),
+    (r"\b(?:postal )?districts?\s+\d+\b|\bd\d{1,2}\b", "postal districts are not in the data: name a planning area, a subzone or a station"),
+    (r"\bgreen (?:plot ratio|gpr|mark)\b", "only the gross plot ratio of the plan is in the data"),
+    (r"\bmy (?:own )?(?:business|school|office|factory|church|company|shop|mall|hotel|home|house|flat|plot|site|land)\b",
+     "the tool does not know your own place: name a planning area, a subzone or a station"),
+    (r"\b(?:zone|lot|phase|plot|parcel|site|(?<!planning )area)\s+\d+\b(?!\s*(?:m|km|ha|sqm)\b)", "parcels cannot be asked for by a number: name a planning area, a subzone or a station"),
+    (r"\b(?:does|do|did)\b[^?.]*\bneed\b|\b(?:should|could|might)\b[^?.]*\b(?:have|get|be)\b|\bto let\b|\bfor (?:sale|lease)\b|\bbe used for\b",
+     "the plan shows how land is zoned now, not what is needed, possible or on offer"),
+    (r"\bhow many (?:km|m|metres|meters|kilomet\w+)\s+of\b", "lengths are not in the data: ask for the land or the number of parcels"),
     (r"\bhow (?:far|close|near)\b", "a distance cannot be asked for as such: ask for land within or beyond a distance from a station"),
     (r"\b(?:sq\.? ?f(?:ee)?t|sqft|square f(?:ee|oo)t|acres?|miles?|yards?)\b", "areas are given in hectares or square metres, and distances in metres or kilometres"),
     (r"\b(?:which|what|top \d+)\s+(?:(?:mrt|lrt|train)\s+)*stations?\b|\b(?:rank|compare)\b.*\bstations\b",
@@ -107,23 +131,33 @@ _OR_STATION = r"(?:planning areas?|subzones?|towns?|districts?|(?:(?:mrt|lrt|tra
 # Questions about the places themselves; read without the names of places
 ABOUT_PLACES = [r"\bhow many\s+(?:different\s+|other\s+)?" + _OR_STATION + r"\b",
                 r"^\W*(?:please\s+|can you\s+)?(?:list|show|name|give)(?:\s+me)?(?:\s+(?:all|the))*\s+" + _OR_STATION + r"\b(?!.*\b(?:most|by|ranked|largest|biggest|top)\b)",
-                r"\b(?:which|what)\s+" + PLACE_KIND + r"\s+(?:is|does|are|was)\b(?!\s+(?:the\s+)?(?:\d+\s+)?(?:largest|biggest))"]
+                r"\b(?:which|what)\s+" + PLACE_KIND + r"\s+(?:is|does|are|was)\b(?!\s+(?:the\s+)?(?:\d+\s+)?(?:largest|biggest)\b(?!\s+(?:parcel|plot|site)))",
+                r"\bin the\s+" + PLACE_ONLY + r"\s+(?:with|that has|which has)\b", r"\bnumber of (?:different\s+)?(?:land uses?|zones?|uses)\b",
+                r"\b(?:into|across|over|by|between) (?:the\s+|its\s+|different\s+)*subzones\b(?=.*\b(?:split|divided|distribut))|\b(?:split|divided|distribut\w*)\b.*\b(?:into|across|over|between) (?:the\s+|its\s+)*(?:subzones|planning areas)\b"]
 AREA_UNIT = r"\s*(?:ha|hectares?|sqm|m2)\b"
 # Filters the query language cannot express, or that this parser would read the wrong way
 # round. Refused, so that a stated condition is never dropped or inverted without a word.
 NEGATED = "negated conditions are not supported"
 UNREADABLE = [
-    (r"\b(not|non|without|except\w*|excl\w*|other than|beyond|outside|isnt|arent|dont|doesnt|cant|minus|net of|apart from|aside|save for|instead of|rather than)\b",
+    (r"\b(not|non|without|except\w*|excl\w*|other than|beyond|outside|isnt|arent|dont|doesnt|cant|minus|net of|apart from|aside|save for|instead of|rather than|(?:take|leave|taken|left|taking|leaving)\s+out)\b",
      NEGATED),
+    (r"\b(?:all|every|everything|anything|any|each|land|uses?|zones?|parcels?|plots?|sites?|everywhere)\b[^.?]*\bbut\b|\bbut\s+(?:the\s+|for\s+)?" + USE + r"|\bwith\b[^.?]*\bout\b", NEGATED),
+    (r"(?:!=?|=/=|<>|\u2260)\s*[a-z]|\b(?:land|area|total|everything|all)\b[^-\u2012-\u2015\u2212~]*\s[-\u2012-\u2015\u2212~]\s*" + USE + r"[\s.?]*$", NEGATED),
     (r"\b(?:less|ex)\.?\s+(?:the\s+|all\s+)?" + USE, NEGATED),
     (r"\b(?:no\b(?!\.? of\b|\s+(?:more|less|further|farther) than\b)|zero\b|none\b)", NEGATED),
     (CMP_WORDS + r"\s*[\d,]*" + NUM + AREA_UNIT, "filtering by parcel size is not supported"),
+    (NUM + AREA_UNIT + r"(?:\s+[a-z&]+){0,3}\s+(?:parcels?|plots?|sites?)\b|\b(?:of|are|is|about|around|exactly|roughly)\s+" + NUM + AREA_UNIT, "filtering by parcel size is not supported"),
     (NUM + AREA_UNIT + r"\s+(or|and)\s+(more|less|above|below|over|under|larger|bigger|smaller)\b", "filtering by parcel size is not supported"),
     (r"\bmax\w*\s+(?:gross\s+)?(gpr|plot ratio)\b.{0,12}\d|\b(gpr|plot ratio)\s+max\w*\b|\b(gpr|plot ratio)\b.{0,12}\d\s*max\w*\b",
      "GPR condition not understood: say 'GPR at least 3' or 'GPR at most 3'"),
     (r"\b(smallest|lowest|fewest)\b|(?<!\bat )\bleast\b", "only 'most', 'largest' and 'highest GPR' are supported"),
     (r"\b(average|median|mean|percent\w*|share|portion|proportion|fraction)\b|%",
      "shares and averages are not supported: ask for a breakdown or a total"),
+    (r"\bper (?:hectares?|sqm|km|square)\b|\bfor (?:its|their) (?:size|area)\b|\b(?:relative|compared) to (?:its|their) (?:size|area)\b",
+     "shares and averages are not supported: ask for a breakdown or a total"),
+    (r"\b(?:only|just|exactly)\s+(?:1(?![\d.])|a single)\b(?!\s*(?:m|km|ha|sqm)\b)", "a number of parcels cannot be a condition"),
+    (r"\b(?:how many|which|what)\s+(?:of\s+)?(?:the\s+)?\d+\s+(?:largest|biggest)\b.*\b(?:are|is|have|has)\b|\bof the \d* ?(?:largest|biggest)\b|(?:^|[.?]\s*)\s*(?:is|are|do|does)\s+the\s+(?:\d+\s+)?(?:largest|biggest)\b",
+     "a question about the largest ones alone is not supported: ask for a list of them, which shows land use and plot ratio"),
     (r"\bbetween\b", "a range between two numbers or places is not supported: give one limit and one place"),
     (r"\b\d+\s*min(?:ute)?s?\b", "say '10-minute walk', or give a distance in metres"),
     (r"\bfar (away )?from (?:an?|any|the nearest|the closest|the|mrts?|lrts?|(?:mrt|lrt|train) stations?|stations?)\b",
@@ -139,12 +173,12 @@ ON_FOOT = r"(?:\s+(?:away\s+)?(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot))?
 MINUTES = r"\b(?:an?\s+)?(\d+)\s*min(?:ute)?s?(?:\s+of)?\s+(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot)\b"
 METRES_A_MINUTE = 80
 # Beyond a distance from one named station, or far from it: the circle has only an inside
-AWAY = (r"(?<!\bno )(?<!\bnot )\b(?:more than|over|above|further than|farther than|greater than|at least|minimum(?: of)?|beyond|outside)\s+" + DISTANCE
+AWAY = (r"(?<!\bno )(?<!\bnot )\b(?:more than|over|above|further than|farther than|greater than|at least|no less than|minimum(?: of)?|beyond|outside)\s+" + DISTANCE
         + r"|\b(?:away|far|further|farther)\s+(?:away\s+)?from\b")
-INSIDE = r"\b(?:within|less than|closer than|nearer than|under|up to|at most|no more than|no further than)\s+" + DISTANCE
+INSIDE = r"(?<!\bno )\b(?:within|less than|closer than|nearer than|under|up to|at most|no more than|no further than)\s+" + DISTANCE
 CLOSE_TO = r"\b(?:near|nearby|around|close to|next to|beside|surrounding|vicinity of)\s+(?:the\s+)?"
 # "near a park", "300 m from a school": distances are measured from stations only
-BESIDE_USE = (r"\b(?:near|nearby|around|next to|beside|facing|opposite|close to|adjacent to|inside|walking distance (?:of|to|from)|"
+BESIDE_USE = (r"\b(?:near to|near|nearby|around|next to|beside|facing|opposite|across from|away from|surrounding|close to|adjacent to|inside|walking distance (?:of|to|from)|"
               + DISTANCE + r"\s+(?:of|from|to))\s+(?:an?\s+|the\s+|any\s+|some\s+)?" + USE + r"(?!\s+zon)")
 ALSO_USE = r"\s*,?\s*(?:or|and)\s+(?:an?\s+|the\s+|any\s+)?" + USE
 COMPARED = r"\b(?:more|less|fewer|greater|higher|lower|larger|bigger|smaller)\b(?:\s+[a-z\d]+){0,9}?\s+than\b"
@@ -158,8 +192,10 @@ ACCESS = [
 NEAR_ANY = (r"\b(?:(?:within\s+)?walking distance|near|close to|next to|around)\s+(?:of\s+|to\s+|from\s+)?"
             r"(?:(?:any|an|a|the nearest|the closest)\s+" + _RAIL_WORDS + r"|" + _RAIL_WORDS + r"(?=\s+in\b|\s*[?.,]*$))")
 # A name of a place with one of these is the name of a road or a building: "Orchard Road", "Bishan Park"
-THING = (r"(?:road|street|avenue|business park|science park|industrial park|park|mall|plaza|church|temple|mosque|stadium|hospital|hotel|airport|"
-         r"school|golf course|market)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|areas?|space|use))")
+THING = (r"(?:(?:road|street|avenue|boulevard|drive|lane|crescent)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|space|use))|(?:town\s+|community\s+|general\s+)?"
+         r"(?:business park|science park|industrial park|industrial estate|park|mall|plaza|church|temple|mosque|stadium|hospital|polyclinic|clinic|hotel|airport|"
+         r"school|kindergarten|university|library|cemetery|golf course|market)\b(?!\s+(?:and\b|land|parcels?|plots?|sites?|zones?|zoning|zoned|space|use)))")
+USE_ROAD = r"\b(?:beach|airport|university|church|temple|mosque|hospital|school|port|park|cemetery|farm|factory|market)\s+(?:road|street|avenue|boulevard|drive|lane|crescent|way|terrace|view)\b"
 RANK_KIND = (r"\b" + PLACE_ONLY + r"\b|\b(?:which|what|rank|compare|top(?: \d+)?|\d+)\s+(?:of the\s+)?areas?\b|\bareas\b")
 RANK = [r"\b(?:most|largest|biggest|highest|rank|ranked|ranking|compare|compared)\b", r"\btop\s+\d+\s+" + PLACE_KIND + r"\b",
         r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_KIND + r"\s+(?:have|has|contain|contains)\b",
@@ -190,30 +226,30 @@ ORDINAL = r"\b(?:\d*(?:2nd|3rd|1st)|\d+th|second|third|fourth|fifth)\b"
 
 # Words that carry no condition. Any other word that was not used is named in the answer, so that
 # "cemetery land" can never again be answered with all the land without a word about it.
-HARMLESS = set("""a about across actually ah all also altogether am an and any are as at available be being but can classed code codes contain containing contains
-    could count counted course courses covered currently dear designated do does down each eh every everything find for found from get give given
-    got ground group ha has have having hectare hectares hello help hey hi how i id if ill im in include included including into is it its just kindly know lah let lie
-    lies like listed locate located look lot lots lying m m2 my make makes many mark marked master me much must need now of ok okay on one only or our out overall
-    parcel parcels plan planned planning please pls plot plots say see should show shown site sites so some sqm tell thank thanks that the their
-    them then there these they this those to total up us use used uses using want we what whats where which with within w fall falls fine grateful broken reviewing study note whatever whole would you your
-    zone zoned zones zoning land lands area areas space spaces place places town subzone subzones planning district singapore island list number no plan
-    sum first exist exists stand stands standing km amount type types kind kinds lets currently 2025 meters metres meter metre""".split())
+HARMLESS = set("""a about actually ah all also altogether am an and any are as at be been being classed code codes contain containing contains count counted course
+    courses covered currently dear designated do does down eh every everything find for found from get give given got ha has have having hectare hectares hello help hey hi
+    how i id if ill im in include included including into is it its just kindly know lah let lets like listed located look lot lots lying m m2 make makes many marked master
+    me much must my now of ok okay on one only or our overall parcel parcels plan planned planning please pls plot plots say see show shown site sites so some sqm tell
+    thank thanks that the their them then there these they this those to total up us use used uses using want we what whats where which with w fall falls fine grateful
+    reviewing study note whatever whole would you your zone zoned zones zoning land lands area areas space spaces place places subzone subzones singapore island list number
+    plan sum exist exists stand stands standing km amount type types kind kinds 2025 meters metres meter metre across lie lies briefing broken gross within under thats""".split())
 # Words that a kind of answer or a condition has used
 USED_BY = {
-    "rank": """most largest biggest highest greatest top rank ranked ranking ranks compare compared comparison by each every per towns districts order single one
-        across among size lead leads""".split(),
-    "breakdown": """breakdown break mix composition split divided distribution by different every most largest biggest main top common commonest dominant take takes
-        up among sort sorts make size""".split(),
-    "area_desc": "largest biggest top by size order sorted ranked rank large big take takes single".split(),
+    "rank": """most largest biggest highest greatest top rank ranked ranking ranks compare compared comparison by each every per town towns district districts order single
+        among lead leads first""".split(),
+    "breakdown": """breakdown break mix composition split divided distribution by different every each most largest biggest main top common commonest dominant take takes
+        up among sort sorts make""".split(),
+    "area_desc": "largest biggest top by size order sorted ranked rank large big take takes single first".split(),
     "gpr_desc": "highest largest biggest greatest top by order sorted ranked rank gpr gross ratio".split(),
-    "gpr": "gpr gross ratio".split(), "total_area": "big size combined".split(), "count": [], "list": ["size", "sizes"], "near": "near nearby around close next vicinity radius away mrt lrt station stations train inside surrounding beside circle".split(),
+    "gpr": "gpr gross ratio".split(), "total_area": "size combined".split(), "count": [], "list": "size sizes each first".split(), "near": "near nearby around close within vicinity radius away mrt lrt station stations train inside surrounding beside circle".split(),
 }
 
 
 def tidy(question):
-    text = question.lower()
+    text = unicodedata.normalize("NFKC", question).lower()
     for p, by in TIDY:
         text = re.sub(p, by, text)
+    text = re.sub(r"\b(a|" + "|".join(NUMBER_WORDS) + r") hundred\b", lambda m: NUMBER_WORDS.get(m.group(1), "1") + "00", text)  # five hundred metres
     return re.sub(r"\b(" + "|".join(NUMBER_WORDS) + r")(?=[\s-]min)", lambda m: NUMBER_WORDS[m.group(1)], text)  # a five-minute walk
 
 
@@ -275,6 +311,27 @@ def _apart(a, b):
     return d[len(a), len(b)]
 
 
+VOCABULARY = sorted({w for p, _ in PHRASES for w in p.split()} | HARMLESS | {w for v in USED_BY.values() for w in v} | set(NUMBER_WORDS)
+                    | set("""within walking walk distance nearest closest more less than least most above below between without except minutes minute foot station stations plot ratio gross
+                             exactly minimum maximum further farther beyond under over both hundred thousand""".split()))
+NOT_SLIPS = {"reserved", "planting", "form", "forms", "residual"}
+INTRO = r"^\W*(?:im|i am|we are|were|my|this is|i work|we work|hi|hello)\b[^.?!]*[.!]\s+(?=\S)"
+
+
+def spelled(n, place_words):
+    """Common words with a slip of the pen put right: ("how mnay comercial sites") -> ("how many commercial sites", the slips)."""
+    slips = []
+    for w in dict.fromkeys(re.findall(r"[a-z]{4,}", n)):
+        if w in VOCABULARY or w in place_words or w in NOT_SLIPS or w.rstrip("s") in VOCABULARY:
+            continue
+        near = [(_apart(w, t), t) for t in VOCABULARY if abs(len(t) - len(w)) < 3 and (
+            len(w) > 6 and len(t) > 6 and _apart(w, t) <= (2 if len(t) > 9 else 1) or len(t) == len(w) and sorted(t) == sorted(w) and _apart(w, t) == 1)]
+        if near:
+            slips.append((w, min(near)[1]))
+            n = re.sub(r"\b" + w + r"\b", min(near)[1], n)
+    return n, slips
+
+
 def _meant(text, candidates):
     """The place name that is one slip away from words of the text ("Queenstwon"), or None. Two slips for long names."""
     words, best = text.split(), None
@@ -291,6 +348,9 @@ def _meant(text, candidates):
     return best and best[1]
 
 
+JOIN = r"\s*(?:(?:land|parcels?|plots?|sites?|zones?|areas?|uses?|spaces?|zoned)\b\s*)?(?:,|\+|\band\b|\bor\b|\bplus\b|\bas well as\b)[\s,]*(?:\band\b\s*|\bor\b\s*)?(?:(?:also|the|all|for)\b\s*)*"
+TWO_CONDITIONS = "two conditions joined by 'or' are not supported: ask them one at a time"
+SIDE_BY_SIDE = "two land uses stand together and it is not clear how they belong: ask for one of them, or join them with 'and'"
 ONE_PLACE = "one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station"
 ONE_LIMIT = "GPR condition not understood: give one threshold, e.g. 'GPR above 3'"
 STATIONS_ONLY = "distances are measured from MRT and LRT stations only, not from parks, schools or other land"
@@ -299,11 +359,56 @@ NOT_PLACES = "the tool counts parcels and land, not places: ask for example whic
 BUILDINGS = "roads, parks and buildings are not in the data by name: name a planning area, a subzone or a station"
 
 
+USE_NO = {c: i for i, c in enumerate(dict.fromkeys(tuple(codes) for _, codes in PHRASES))}
+
+
+def marked(n, places, st):
+    """The question with a mark for each thing that was read: \u00a7 place, \u00a4 distance or station, \u00b6 plot ratio, \u00a5 land use."""
+    for _, p in ACCESS:
+        n = re.sub(p, " \u00a4 ", n)
+    n = re.sub(NEAR_ANY, " \u00a4 ", n)
+    for p in sorted(places, key=len, reverse=True):
+        n = re.sub(r"\b" + re.escape(p) + r"\b(?:\s+(?:planning area|subzone|town|mrt|lrt|station|area)\b)*", " \u00a7 ", n)
+    if st:
+        n = re.sub(r"(?:\b(?:within|inside|less than|under|up to|at most|no more than|a|the)\s+)*" + DISTANCE + r"\s*(?:away\s+)?(?:radius\s+)?(?:of|from|around|to)\s+(?:the\s+)?(?:(?:mrt|lrt|station)\s+(?:at|in|of)\s+)?\u00a7", " \u00a4 ", n)
+        n = re.sub(CLOSE_TO + r"(?:(?:mrt|lrt|station)\s+(?:at|in|of)\s+)?\u00a7", " \u00a4 ", n)
+    n = digits(re.sub(ISLAND, " ", n))
+    n = re.sub(r"\b(business |b)([12])\b", lambda m: m.group(1) + "ij"[int(m.group(2)) - 1], n)
+    n = re.sub(GPR_IS, " \u00b6 ", n)
+    n = re.sub(r"\b(business |b)([ij])\b", lambda m: m.group(1) + "12"["ij".index(m.group(2))], n)
+    for p, codes in PHRASES:
+        n = re.sub(r"\b" + re.escape(p) + r"(?:s|es)?\b", f" \u00a5{chr(0xE000 + USE_NO[tuple(codes)])} " if codes else " ? ", n)
+    n = " ".join(n.split())
+    same = len(set(re.findall("\u00a5(.)", n))) < 2  # "religious sites ... places of worship" are one use
+    return re.sub("\u00a5.", "\u00a5" if not same else " ", n)
+
+
+def joined_wrongly(t):
+    """The reason why the parts of the question do not belong together in a way that a query can say, or None."""
+    if re.search(r"\u00a7[\s,]*\b(?:and|or|vs|versus|plus|also)\b\s+(?:(?:the|also|in|near|around|those|within)\s+)*[\u00a7\u00a4]", t):
+        return ONE_PLACE
+    if re.search(r"\u00a4[\s,]*\b(?:and|or|vs|versus|plus|also)\b\s+(?:(?:the|also|near|around)\s+)*[\u00a7\u00a4]|\u00a4\s*,\s*[\u00a7\u00a4]", t):
+        return ONE_PLACE  # "near Orchard and Somerset MRT"
+    if re.search(r"\u00a5[^\u00a5]*\u00a4\s*,?\s*(?:and|or)?\s*(?:(?:also|an?|the|some|any|near)\s+)*\u00a5", t):
+        return STATIONS_ONLY
+    if re.search(r"\u00a5\s*\u00a5", t):
+        return SIDE_BY_SIDE
+    has = re.search(r"[\u00a4\u00b6]", t)
+    for gap in re.findall(r"(?<=\u00a5)[^\u00a5]+(?=\u00a5)", t):
+        plain = re.sub(r"\b(?:in|at|for|of)\s+\u00a7", " ", gap)
+        if not re.fullmatch(JOIN, " ".join(plain.split()) and f" {' '.join(plain.split())} ") or plain != gap and has or re.search(r"[.?]", gap):
+            return ONE_USE
+    t = re.sub(r"\u00a5(?:" + JOIN + r"\u00a5)+", "\u00a5", t)
+    t = re.sub(r"\b(?:parcels?|plots?|sites?|land|ha|hectares?|sqm)\s+or\s+(?:parcels?|plots?|sites?|land|ha|hectares?|sqm)\b", " ", t)
+    return TWO_CONDITIONS if re.search(r"\bor\b", t) else None
+
+
 def read(question):
     """(query, words that were not used, notes on how it was read)."""
     def no(why):
         return refuse(why), [], []
-    raw, n = question.lower(), norm(tidy(question))
+    raw, text = question.lower(), tidy(question)
+    n = norm(text)
     for p, why in KINDS:
         if re.search(p, n):
             return no(why)
@@ -312,6 +417,13 @@ def read(question):
             return no("read-only assistant: this looks like a request to change data or run code")
     n = re.sub(MINUTES, lambda m: f"{int(m.group(1)) * METRES_A_MINUTE} m walk", n)  # "a 10-minute walk" is 800 m on foot
 
+    pas, szs, sts = names()
+    every = {norm(x) for x in set(ALL_PLANNING_AREAS) | pas | szs | sts}
+    m = re.match(INTRO, n)
+    if m and not _places_in(m.group(0), every)[0]:  # "I'm a student working on a parks project. How much ..."
+        n = n[m.end():]
+    n, slips = spelled(n, {w for x in every for w in x.split()})
+    whole = n
     # 1. The distance to any station
     access, said = None, ""
     for cmp, p in (*ACCESS, ("near", NEAR_ANY)):
@@ -327,11 +439,13 @@ def read(question):
             break
 
     # 2. Places
-    pas, szs, sts = names()
     szs = {s for s in szs if norm(s) not in ZONING_WORDS or f"{norm(s)} subzone" in n}
+    for c in every:  # "Bishan's largest park"
+        if c + "s" in n and c not in ZONING_WORDS and c not in COMMON_WORDS:
+            n, whole = (re.sub(r"\b" + re.escape(c) + r"s\b", c, x) for x in (n, whole))
     common = set()
     for w in COMMON_WORDS:  # "museum sites in Singapore", "garden plots in Bedok"
-        if re.search(r"\b" + w + r"\s+(?:land|sites?|plots?|parcels?|areas?)\b", n) and (
+        if re.search(r"\b" + w + r"\b", n) and not re.search(r"\b(?:in|at|around|near|of|for|within|and)\s+(?:the\s+)?" + w + r"\b|\b" + w + r"\s+(?:subzone|planning area|mrt|lrt|station)\b", n) and (
                 re.search(ISLAND, n) or _places_in(n, set(ALL_PLANNING_AREAS) | pas | szs | sts)[0] - {w}):
             pas, szs, sts = ({x for x in s if norm(x) != w} for s in (pas, szs, sts))
             common.add(w)
@@ -341,33 +455,40 @@ def read(question):
     body = n.replace(norm(sz) + " subzone", " ") if sz else n
     names_all = ({a for a in ALL_PLANNING_AREAS if norm(a) not in common} | pas | szs | sts)
     places, rest = _places_in(body, names_all)
+    st = _station(body, sts)
+    if st and f"{norm(st)} station" in places:  # the subzone "Tiong Bahru Station" and the station Tiong Bahru
+        places = places - {f"{norm(st)} station"} | {norm(st)}
+    if places:  # "Punggol town", "the Bishan planning area": the label belongs to the name
+        names_said = "|".join(re.escape(p) for p in sorted(places, key=len, reverse=True))
+        rest = _places_in(re.sub(r"\b(" + names_said + r")\s+(?:planning area|town|district|estate|area)\b", r"\1", body), names_all)[1]
     named = digits(rest)  # the question without its place names
-    if any(re.search(r"\b" + re.escape(p) + r"\s+" + THING, body) for p in places):
+    if any(re.search(r"\b" + re.escape(p) + r"\s+" + THING, body) for p in places) or \
+            any(not any(m in p for p in places) for m in re.findall("(" + USE_ROAD + ")", body)):
         return no(BUILDINGS)
     for p in OUT_OF_SCOPE:
         if re.search(p, rest):  # without the place names: "People's Park" does not ask about people
             return no("out of scope: only Master Plan 2025 zoning, GPR and parcel area are available")
     if re.search(HOMES, rest):
         return no("the number and place of homes are not in the Master Plan data: ask for residential land or parcels")
+    signs = " ".join(re.sub(r"[\u2018\u2019'`]", "", text).split())
     for p, why in UNREADABLE:
-        if re.search(p, named):
+        if re.search(p, named) or "=/=" in p and re.search(p, signs):  # norm() takes the signs out
             return no(why)
-    if any(re.search(p, named) for p in ABOUT_PLACES):
+    label = "|".join(re.escape(p) for p in sorted(places, key=len, reverse=True))
+    kinds = re.sub(r"\b(?:" + label + r")\s+(?:planning area|subzone|town|area|district)\b", " ", digits(body)) if label else digits(body)
+    kinds = _places_in(kinds, names_all)[1]
+    if any(re.search(p, kinds) for p in ABOUT_PLACES):
         return no(NOT_PLACES)
     if re.search(BESIDE_USE, named):
         return no(STATIONS_ONLY)
     q = {"access": access} if access else {}
     island = bool(re.search(ISLAND, rest))
     # "the Bukit Merah planning area", "Cecil subzone": a label, not a kind of place to compare
-    label = "|".join(re.escape(p) for p in sorted(places, key=len, reverse=True))
-    kinds = re.sub(r"\b(?:" + label + r")\s+(?:planning area|subzone|town|area|district)\b", " ", digits(body)) if label else digits(body)
-    kinds = _places_in(kinds, names_all)[1]
     kind = re.search(RANK_KIND, kinds)
     rank = kind.group(0) if kind and any(re.search(p, kinds) for p in RANK) else None
     uses_asked = bool(re.search(ASKED_USE, named))
     if uses_asked and not re.search(PLACE_ONLY, kinds):
         rank = None  # "which land use has the largest area in Singapore?"
-    st = _station(body, sts)
     if st and re.search(r"\b(?:walk\w*|foot)\b", rest):
         return no("a walk can be measured to the nearest station, not to a named one: ask for a distance around it, "
                   "such as 'within 800 m of Novena MRT'")
@@ -411,13 +532,17 @@ def read(question):
     if places - {norm(x) for x in (pa, st, q.get("subzone")) if x}:
         return no(ONE_PLACE)
 
+    why = joined_wrongly(marked(whole, places | ({norm(sz)} if sz else set()), st))
+    if why:
+        return no(why)
+
     # 3. The plot ratio
     left = re.sub(ISLAND, " ", named)
     # the digit in "business 1" is neither a GPR nor a row limit
     g = re.sub(r"\b(business |b)([12])\b", lambda m: m.group(1) + "ij"[int(m.group(2)) - 1], left)
     m = re.search(GPR_IS, g)
-    if m and m.group(1) == "of" and re.match(r"\s+(?:[a-z]+\s+){0,3}(?:parcels|plots|sites)\b", g[m.end():]):
-        m = None  # "the GPR of 10 hotel plots" asks for ten plots
+    if m and m.group(1) == "of" and re.search(r"\bthe\s+$", g[:m.start()]) and re.match(r"\s+(?:[a-z]+\s+){0,3}(?:parcels|plots|sites)\b", g[m.end():]):
+        m = None  # "show the GPR of 10 hotel plots" asks for ten plots
     if m:
         cmp = dict(GPR_CMPS)[m.group(1) or ""]
         if m.group(3) or m.group(4):  # "2.5 or above", "2.8 min"
@@ -433,19 +558,21 @@ def read(question):
     asked_gpr = bool(re.search(r"\b" + GPR + r"\b", g)) and not by_gpr
     if rank and (asked_gpr or by_gpr):
         return no("places can be ranked by land or by number of parcels, not by plot ratio")
-    if asked_gpr and not re.search(r"\b(?:parcels?|plots?|sites?)\b|\b" + USE, g):
+    if asked_gpr and not re.search(r"\b(?:parcels?|plots?|sites?)\b|\b" + USE, re.sub(r"\b" + GPR + r"\b", " ", g)):
         return no(ONE_LIMIT + ", or ask for the 'highest plot ratio'")  # "what is the plot ratio of Bukit Merah?"
     clean = re.sub(r"(?:" + CMP_WORDS + r"|\b(?:within|up to|no more than|no further than))?\s*" + DISTANCE, " ", g)
     if re.search(COMPARED, clean) or re.search(CMP_WORDS + r"\s*" + NUM, clean):
         return no("a comparison was not understood: say 'GPR above 3' or 'more than 800 m from an MRT station', and ask about one place at a time")
 
     # 4. Land use: longest phrases first, each span used once
-    lus, spans, odd, rest = set(), 0, [], left
+    lus, spans, odd, part, rest = set(), 0, [], None, left
     for phrase, codes in PHRASES:
         rest, k = re.subn(r"\b" + re.escape(phrase) + r"(?:s|es)?\b", " ", rest)
         if k and codes:
             lus.update(codes)
             spans += 1
+            if phrase in PART_OF_A_ZONE:
+                part = (phrase, codes)
         elif k:
             odd.append(phrase)  # "car park" is not a land use of the plan
     if lus:
@@ -458,16 +585,22 @@ def read(question):
     if re.search(ORDINAL, rest):
         return no("only the first ones can be shown: ask for the top 5, for example")
 
+    if (lus != {"ROAD"} or "gpr" in q) and any(re.search(r"\b" + re.escape(p) + r"\s+(?:road|street|avenue)\b", body) for p in places):
+        return no(BUILDINGS)  # "Orchard Road plots zoned hotel"
+
     # 5. What to do
-    nums = re.sub(DISTANCE, " ", g)
+    nums = re.sub(r"\b(?:master plan\s+)?2025\b", " ", re.sub(DISTANCE, " ", g))
     top = re.search(r"\btop\s+(\d+)\b", nums)
-    many, much = re.search(r"\b(how many|number of|count|no\.? of)\b", rest), re.search(r"\b(how much|total|area of|land area|how big)\b", rest)
+    many, much = re.search(r"\b(how many|number of|count|no\.? of)\b", rest), re.search(r"\b(how much|total|area of|area for|land area|land size|how big|size of|what size|sum of|sum up|amount of)\b", rest)
     units = re.search(r"\b(sqm|m2|ha|hectares?)\b", rest)
     if rank:
         if uses_asked or re.search(r"\b(mix|composition|breakdown|split)\b", rest):
             return no("one place at a time for a land use mix: name a planning area, a subzone or a station")
         if re.search(r"\b(?:less|fewer)\b", rest):
             return no("only 'most', 'largest' and 'highest GPR' are supported")
+        if re.search(r"\btop\s+\d+\s+(?!" + PLACE_KIND + r")(?:[a-z&]+\s+){0,4}(?:in|per|for|of|by)\s+(?:each|every)?\s*" + PLACE_ONLY + r"\b", left) or \
+                len({k.rstrip("s") for k in re.findall(r"\b" + PLACE_ONLY + r"\b", kinds)}) > 1 and re.search(r"\b(?:each|every|per)\b", rest):
+            return no("a list for each place is not supported: name one planning area or subzone")
         order = re.search(r"\b(?:most|largest|biggest|highest|ranked|by|for)\b", left)
         word, after = (order.group(0), left[order.end():]) if order else ("", left)
         by = re.search(r"\bby\s+(?!" + PLACE_ONLY + r")(.*)", left)
@@ -478,9 +611,13 @@ def read(question):
         after = re.sub(r"\b" + PLACE_ONLY + r"\b", " ", after)
         sized = re.search(r"\b(land|area|space|size|ha|hectares?|sqm|zoned|zoning)\b", after)
         counted = re.search(r"\b(parcels|plots|sites|number)\b", after)
-        first = re.match(r"\s*(?:the\s+|total\s+|amount of\s+)*(land|area|space|ha|hectares?|sqm)\b", after)
+        first = re.match(r"\s*(?:the\s+|total\s+|amount of\s+|number of\s+)*(land|area|space|ha|hectares?|sqm)\b(?!\s+(?:parcels|plots|sites|uses?)\b)", after)
+        if word in ("largest", "biggest") and re.match(r"\s*(?:single\s+)?(?:parcel|plot|site)\b", after):
+            return no("the largest single parcel of each place is not supported: ask for 'the largest parcel in Singapore'")
+        thing = re.match(r"\s*(?:the\s+)?(" + USE + r")", after)  # "most parks" are counted, "most greenery" is added up
+        mass = bool(thing) and not thing.group(1).endswith("s") and not thing.group(1).startswith("places")
         if word in ("largest", "biggest", "highest"):
-            if re.match(r"\s*(?:total\s+)?number\b", after):
+            if re.match(r"\s*(?:total\s+)?number\b", after) and not first:
                 measure = "count"
             elif sized and not counted or first or not (lus or counted):
                 measure = "area"  # "the largest residential area", "which planning area is the largest"
@@ -488,7 +625,7 @@ def read(question):
                 return no("this can mean one large parcel or much land: ask for 'the largest park in Singapore', "
                           "or which planning area has 'the most park land'")
         elif word == "most" or word == "by" and by:
-            measure = "area" if first or sized and not counted else "count"
+            measure = "area" if first or not counted and (sized or word == "most" and mass) else "count"
         else:  # no order given: "how many parks are there in each planning area?"
             measure = "count" if many or counted and not first and not units else "area" if sized or much or units else "count"
         q |= {"op": "rank", "by": "subzone" if "subzone" in rank else "planning_area", "measure": measure}
@@ -498,8 +635,12 @@ def read(question):
         elif re.search(r"\bsingle (?:one|1|planning area|subzone)\b", rest):
             q["limit"] = 1
     elif uses_asked or re.search(r"\b(breakdown|break down|mix|composition|split|divided|distribution|by land use|by zoning|(?:what|which) land uses)\b|^\W*(?:the\s+|show\s+)*land ?uses?\b", rest):
-        if by_gpr:
+        if by_gpr or not uses_asked and re.search(r"\bby\s+(?:size|area|plot|parcel|year|owner)\b", rest) and not re.search(r"\bby (?:land use|zoning|zone|use)\b", left):
             return no("a breakdown is by land use only")
+        if re.search(r"\b(?:largest|biggest|top \d+)\b.*\b(?:parcels?|plots?|sites?)\b", left):
+            return no("a question about the largest ones alone is not supported: ask for a list of them, which shows land use and plot ratio")
+        if len(lus) == 1 and not uses_asked:
+            return no("with one land use there is nothing to split: ask for its total, or which planning area has the most of it")
         q["op"] = "breakdown"
     else:
         m = top or re.search(r"(?<![\d.])\b(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots|with the (?:largest|biggest|highest))\b", nums) or \
@@ -508,10 +649,13 @@ def read(question):
         sort = "gpr_desc" if by_gpr else "area_desc" if re.search(BY_AREA, left) or top else None
         one = re.search(ONE_LARGEST, left) or re.search(r"\bwhich\s+(?:(?:" + USE + r"|single)\s+)*(?:parcel|plot|site)\b", left) or any(re.search(r"\b(?:largest|biggest)\s+(?:single\s+)?" + re.escape(p) + r"\b(?!\s+(?:parcels|plots|sites|land|area))", left)
                                                   for p, _ in PHRASES)
-        listed = re.search(r"^\W*(?:please\s+)?(?:list|show|which)\b", rest) and re.search(r"\b(?:parcels|plots|sites)\b", rest)
+        listed = re.search(r"^\W*(?:please\s+)?(?:list|show|which)\b", rest) and re.search(r"\b(?:parcels|plots|sites)\b", rest) or \
+            re.search(r"\b(?:each|every)\s+(?:" + USE + r"|parcel|plot|site)", left)
+        if len(re.findall(r"\b(?:largest|biggest|highest)\b", left)) > 1:
+            return no("one question at a time: ask for the largest or for the highest plot ratio")
         if sort and (units or much) and re.search(r"\b(?:total|sum|combined|altogether)\b", rest):
             return no("a total of the largest ones is not supported: ask for a list of them, or for the total of all")
-        if sort and (one or m or not (units or much or many)) or listed and not much:
+        if sort and (one or m or not (units or much or many)) or listed and (not much or re.search(r"\b(?:each|every)\b", rest)):
             q["op"] = "list"
             if sort:
                 q["sort"] = sort
@@ -519,7 +663,7 @@ def read(question):
                 q["limit"] = int(m.group(1))
             elif one and (units or much) or "island" in q and sort and not re.search(r"\b(parcels|plots|sites|parks|hotels|schools)\b", nums):
                 q["limit"] = 1  # "how big is the largest park in Bishan?", "the largest reserve site in Singapore"
-        elif units or much and not many:
+        elif units or much and not many or many and re.search(r"\btotal (?:land )?area\b", rest):
             q["op"] = "total_area"
         elif many:
             q["op"] = "count"
@@ -536,28 +680,41 @@ def read(question):
     used = {w for k in (q["op"], q.get("sort", ""), *(k for k in ("gpr", "near") if k in q), "gpr" if asked_gpr and q["op"] == "list" else "")
             for w in USED_BY.get(k, [])}
     numbers = {float(v) for v in (q.get("gpr", {}).get("value"), q.get("near", {}).get("radius_m"), q.get("limit")) if v is not None}
-    text = " ".join((re.sub(DISTANCE, lambda m: f"{metres(m):g} ", rest) if st else rest).split())
+    rest_text = " ".join((re.sub(DISTANCE, lambda m: f"{metres(m):g} ", rest) if st else rest).split())
     if top and q["op"] == "breakdown":
         numbers.add(float(top.group(1)))
     out = [*odd]
-    for w in dict.fromkeys(re.findall(r"\d+(?:\.\d+)?(?![^\W_])|[^\W_]+", text)):
+    big = {"big"} if re.search(r"\bhow big\b", rest) else set()
+    for w in dict.fromkeys(re.findall(r"\d+(?:\.\d+)?(?![^\W_])|[^\W_]+|[<>=+!~^\u2191\u2193\u2260\u00b1*]+", rest_text)):
         if w == "1" and not re.search(r"(?<![\w.])1(?![\w.])", n):  # "which one"
             continue
-        if not (float(w) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", w) and w != "2025" else w in HARMLESS or w in used):
+        if not (float(w) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", w) and w != "2025" else w in HARMLESS or w in used or w in big):
             out.append(w)
 
-    text += "".join(f" {w} land" for w in odd)
+    rest_text += "".join(f" {w} land" for w in odd)
     if not lus:  # "vacant land", "EC sites", "how much parking": all the land is not an answer to that
         for w in out:
-            if not w[0].isdigit() and re.search(r"\b" + w + r"\s+(?:land|sites?|plots?|parcels?|zones?|space)\b|\bland for " + w + r"\b|\bhow (?:much|many) " + w + r"\b", text):
+            if w[0].isalpha() and re.search(r"\b" + w + r"\s+(?:land|sites?|plots?|parcels?|zones?|space)\b|\bland for " + w + r"\b|\bhow (?:much|many) " + w + r"\b", rest_text):
                 return no(f"'{w}' is not a land use that the plan names: ask for example for residential, commercial, industrial, park or school land")
 
     # 7. What a careful reader should know
-    notes = []
-    if st and pa is None and any(norm(st) == norm(a) for a in pas) and not re.search(r"\b" + RAIL + r"\b", n) and not re.search(DISTANCE, n):
-        notes.append(f"Read as {DEFAULT_RADIUS} m around {st.title()} station. For the whole planning area ask 'in {st.title()}'.")
-    if len({k for k in ("mrt", "lrt") if re.search(r"\b" + k + r"s?\b", said)}) == 1 and pa in LRT_TOWNS:
+    notes = [f"Read '{a}' as '{b}'." for a, b in slips]
+    if re.match(r"\W*(?:and\b|what about\b|how about\b|ok(?:ay)? now\b)", n):
+        notes.append("Each question is read on its own: the one before is not kept.")
+    if st and not re.search(r"\b" + RAIL + r"\b", body) or st and not re.search(DISTANCE, n) and not re.search(CLOSE_TO, n) and not re.search(r"\bat\b", n):
+        area = any(norm(st) == norm(a) for a in pas)
+        notes.append(f"Read as {q['near']['radius_m']:g} m around {st.title()} station." + (f" For the whole planning area ask 'in {st.title()}'." if area else ""))
+    kinds_of_rail = {k for k in ("mrt", "lrt") if re.search(r"\b" + k + r"s?\b", said)}
+    if kinds_of_rail == {"lrt"} or kinds_of_rail == {"mrt"} and (pa in LRT_TOWNS or "subzone" in q or "island" in q):
         notes.append("MRT and LRT stations are counted together.")
+    if rank and re.search(r"\bdistricts?\b", kinds):
+        notes.append("Read as planning areas, not as postal districts.")
+    if st == "MARINA SOUTH" or access and "MARINA SOUTH" in (pa, sz):
+        notes.append("Marina South station is in the data but is not open yet.")
+    if part and spans == 1:
+        notes.append(f"'{part[0]}' is not a zone of its own: this counts all land zoned {' or '.join(c.capitalize() for c in part[1])}.")
+    if rank and spans > 1:
+        notes.append("The land uses are counted together.")
     if re.search(r"\bcommercial and residential\b", left):
         notes.append("Read as two zones. For the mixed zone write 'Commercial & Residential'.")
     return q, out, notes

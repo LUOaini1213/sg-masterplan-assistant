@@ -2,7 +2,7 @@ import { Plan, type Answer, type Load } from "./engine.ts";
 import { AnswerMap } from "./map.ts";
 import { toSql, type Cmp, type Query } from "./query.ts";
 import { Reader } from "./reader.ts";
-import { codeName, groupOf, ha, placeName, sentence, upper, whole } from "./words.ts";
+import { codeName, groupOf, ha, metres, placeName, sentence, upper, whole } from "./words.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 type Child = Node | string | false | undefined | null;
@@ -20,7 +20,7 @@ const load: Load = async (path) => {
   return r.json();
 };
 const EXAMPLES: [string, string][] = [
-  ["Around a station", "What is the land use mix within 800 m of Woodlands MRT?"], ["Far from the MRT", "Which planning areas have the most residential land more than a 10-minute walk from an MRT station?"],
+  ["Around a station", "What is the land use mix within 800 m of Woodlands MRT?"], ["Far from the MRT", "Which planning areas have the most residential land more than a 10-minute walk from a station?"],
   ["Industry", "Which planning area has the most Business 2 land?"], ["High plot ratio", "Residential parcels in Queenstown with GPR of at least 4"],
   ["Largest sites", "20 largest white sites in Singapore"], ["Parks", "Which subzone in Bedok has the most parks?"],
 ];
@@ -73,7 +73,9 @@ async function run(q: Query, from: { question?: string; unread?: string[]; notes
     refused && sayNote(/[.?]$/.test(reason) ? reason : `${reason}.`),
     from.changed && sayNote(from.changed),
     ...[...(from.notes ?? []), ...a.notes].map(sayNote),
-    !refused && !!q.access && a.parcels > 0 && el("p", { className: "small", textContent: "A parcel counts as a whole when its nearest edge is within the distance, so large parcels can add land that is further away." }),
+    !refused && !!q.access && a.parcels > 0 && el("p", { className: "small", textContent: q.access!.cmp === "within"
+      ? "A parcel counts as a whole when its nearest edge is within the distance, so this includes land that is further away. The area brief and \u201cNear or far?\u201d count the land itself and give lower figures."
+      : "A parcel counts only when all of it is further away than the distance. Land in parcels that are partly nearer is left out, so the total is on the low side." }),
     parcels && el("p", { className: "small", textContent: "A parcel is one piece of land on the plan. A hotel, school or park can have several." }),
   ], refused ? [] : [await details(a)]);
   if (mine !== turn) return;
@@ -83,7 +85,7 @@ async function run(q: Query, from: { question?: string; unread?: string[]; notes
 }
 
 async function showMap(a: Answer) {
-  try { await map!.show(a); } catch { $("legend").textContent = "The map could not be loaded. The answer and the table do not need it."; }
+  try { await map!.show(a); } catch { map!.clear(); await Promise.resolve(); $("legend").textContent = "The map could not be loaded. The answer and the table do not need it."; }
 }
 
 function table(head: string[], rows: (string | number)[][], right: number[]) {
@@ -166,7 +168,7 @@ function fields(q: Query) {
     if (p.station && reach.value === "beyond" && what !== "rank") return stop("From one station only the land inside a distance can be shown. Choose \u201cat most\u201d, or another place.");
     if (p.station) next.near = { station: p.station, radius_m: Number(far.value) || 400 };
     if (inside && what !== "rank") {
-      if (e.target === place) changed = `The limit to ${placeName(inside)} was dropped with the old place.`;
+      if (e.target === place) { /* the new place stands alone */ }
       else if (q.subzone) next.subzone = q.subzone; else next.planning_area = q.planning_area;
     }
     if (p.station) { /* placed above */ }
@@ -181,7 +183,12 @@ function fields(q: Query) {
     if (cmp.value && gpr.value !== "") next.gpr = { cmp: cmp.value as Cmp, value: Number(gpr.value) };
     if (what === "list") { if (q.sort) next.sort = q.sort; if (next.island && !rows.value) { next.limit = 20; next.sort ??= "area_desc"; } }
     if (rows.value && (what === "list" || what === "rank")) next.limit = Number(rows.value);
-    const checked = reader.checked(next);
+    const checked = reader.checked(next), lost: string[] = [];
+    if (q.near && !checked.near && !checked.access) lost.push(`the ${metres(q.near.radius_m)} around ${placeName(q.near.station)} station`);
+    if (q.access && checked.near) lost.push(q.access.by === "walk" ? "the walk (around one station only a circle can be shown)" : "the distance to any station");
+    if (q.access && !checked.access && !checked.near && reach.value) lost.push("the distance to a station");
+    if (inside && ![checked.planning_area, checked.subzone].includes(inside)) lost.push(`the limit to ${placeName(inside)}`);
+    if (lost.length) changed = [changed, `Dropped with this change: ${lost.join(", and ")}.`].filter(Boolean).join(" ");
     if (checked.op === "refuse") return stop(`${upper(checked.reason!)}.`);
     const question = $<HTMLInputElement>("question");
     question.value = "";
@@ -227,7 +234,7 @@ function how(a: Answer) {
   box.replaceChildren(el("div", { className: "tools" }, csv, copy), el("details", {}, el("summary", { textContent: "Show the evidence" }),
     el("p", { textContent: "The same question in SQL, for PostGIS. The tests run such SQL in a real database and compare it with the Python tool, and compare that tool with this page." }), el("pre", { textContent: sql }),
     el("ul", {}, ...[plan.index.vintage, "Land is measured in SVY21 (EPSG:3414). Plot ratio is the gross plot ratio of the plan; codes such as LND or EVA are not numbers and never meet a plot ratio condition.",
-      a.query.near ? "Around a station, only the part of a parcel inside the circle counts. The centre is the middle of the station's exits." : "", a.query.access?.by === "walk" ? "A parcel counts as a whole when its nearest edge is within the distance. The walk goes along streets, footpaths and shared paths of OpenStreetMap from that edge to the nearest station exit. Covered walkways that are missing there make the true walk shorter; fences and gates that are missing make it longer. A minute is 80 m." : a.query.access ? "A parcel counts as a whole when its nearest edge is within the distance. The distance is a straight line from the edge of the parcel to the middle of the exits of the nearest MRT or LRT station. For the walk along streets ask for \"on foot\"." : "",
+      a.query.near ? "Around a station, only the part of a parcel inside the circle counts. The centre is the middle of the station's exits." : "", a.query.access?.by === "walk" ? "A parcel is measured from its nearest edge and counts as a whole. The walk goes along streets, footpaths and shared paths of OpenStreetMap from that edge to the nearest station exit. Covered walkways that are missing there make the true walk shorter; fences and gates that are missing make it longer. A minute is 80 m." : a.query.access ? "A parcel is measured from its nearest edge and counts as a whole. The distance is a straight line from the edge of the parcel to the nearest exit of an MRT or LRT station. For the walk along streets ask for \"on foot\"." : "",
       "Water and reserve sites are parcels too, so the plan covers more than the land area of Singapore.", "Subzones are those of the Master Plan 2019; no newer layer was found."].filter(Boolean).map((t) => el("li", { textContent: t })))));
 }
 
@@ -242,13 +249,17 @@ async function download(a: Answer) {
 
 /** One page about one planning area, from the table alone. */
 const percent = (v: number) => (v > 0 && v < 0.005 ? "under 1%" : `${Math.round(100 * v)}%`);
-type Walk = { homes_ha: number; within: Record<string, { line: number; walk: number }>; looks_near_ha: number; of_that_800_to_1000: number; median_detour: number; areas: { area: string; ha: number; line: number; walk: number }[] };
+type Walk = { homes_ha: number; within: Record<string, { line: number; walk: number; walk_low: number; walk_high: number }>; looks_near: number; looks_near_ha: number; of_that_800_to_1000: number; of_that_line_over_600: number; median_detour: number; areas: { area: string; ha: number; line: number; walk: number }[] };
 
 async function brief(area: string, push = true, jump = false, warning = "") {
   if (push) history.pushState(null, "", `#brief=${encodeURIComponent(area)}`);
   const mine = ++turn;
   if (!$("brief").childElementCount) $("brief").replaceChildren(el("p", { textContent: "Working it out\u2026" }));
-  try { await writeBrief(area, mine, jump, warning); } catch { if (mine === turn) $("brief").replaceChildren(sayNote("The data could not be loaded. Check your connection and reload the page.")); }
+  try { await writeBrief(area, mine, jump, warning); } catch {
+    if (mine !== turn) return;
+    map!.clear();
+    $("brief").replaceChildren(sayNote("The data could not be loaded. Check your connection and reload the page."));
+  }
 }
 
 async function writeBrief(area: string, mine: number, jump: boolean, warning: string) {
@@ -260,7 +271,7 @@ async function writeBrief(area: string, mine: number, jump: boolean, warning: st
   const part = (codes: string[]) => mix.groups!.filter((g) => codes.includes(g.name)).reduce((s, g) => s + g.m2, 0), share = (v: number, of = mix.m2) => percent(of ? v / of : 0);
   const rank = order.groups!.findIndex((g) => g.name === area) + 1, big = mix.groups![0], pick = el("select", { ariaLabel: "Planning area" }, ...plan.index.areas.filter((a) => a.name).map((a) => el("option", { value: a.name, textContent: placeName(a.name) })));
   pick.value = area;
-  pick.onchange = () => void brief(pick.value);
+  pick.onchange = () => void brief(pick.value).then(() => $("brief").querySelector("select")?.focus());
   const print = el("button", { type: "button", textContent: "Print or save as PDF" });
   print.onclick = () => window.print();
   const tile = (big_: string, small: string) => el("div", { className: "tile" }, el("b", { textContent: big_ }), el("span", { textContent: small }));
@@ -270,10 +281,10 @@ async function writeBrief(area: string, mine: number, jump: boolean, warning: st
     homes > 0 ? el("p", {}, `${rank ? `It is number ${rank} of ${order.groups!.length} planning areas for land for homes, with or without shops. ` : ""}${percent(w?.line ?? 0)} of that land lies within 800 m of an MRT or LRT station exit in a straight line. Along streets and paths it is ${percent(w?.walk ?? 0)}.`) : el("p", { textContent: "The plan has no land for homes there." }),
     el("div", { className: "tiles" }, tile(`${ha(homes)} ha`, "for homes, with or without shops"), homes > 0 && tile(percent(w?.walk ?? 0), "of it within a 10-minute walk (800 m) of a station exit"), tile(`${ha(part(green))} ha`, `for parks and open space, ${share(part(green))} of the total`), tile(`${ha(part(work))} ha`, `for industry and business parks, ${share(part(work))}`)),
     homes > 0 && el("p", { className: "small", textContent: "Land for homes is Residential, Residential with commercial at 1st storey, Commercial & residential, and Residential / institution." }) || "",
-    el("h3", { textContent: "What the land is for" }), el("div", { className: "bars" }, ...mix.groups!.slice(0, 12).map((g) => { const i = el("i"); i.style.width = `${(100 * g.m2) / top}%`; i.style.background = groupOf(g.name).colour; return el("div", { className: "bar" }, el("span", { textContent: codeName(g.name) }), el("span", { textContent: `${ha(g.m2)} ha, ${share(g.m2)}` }), i); })),
-    mix.groups!.length > 12 && el("p", { textContent: `And ${mix.groups!.length - 12} smaller uses.` }) || "",
+    el("h3", { textContent: "What the land is for" }), el("div", { className: "bars" }, ...mix.groups!.slice(0, 9).map((g) => { const i = el("i"); i.style.width = `${(100 * g.m2) / top}%`; i.style.background = groupOf(g.name).colour; return el("div", { className: "bar" }, el("span", { textContent: codeName(g.name) }), el("span", { textContent: `${ha(g.m2)} ha, ${share(g.m2)}` }), i); })),
+    mix.groups!.length > 9 && el("p", { textContent: `And ${mix.groups!.length - 9} smaller ${mix.groups!.length === 10 ? "use" : "uses"}.` }) || "",
     el("p", { className: "note", textContent: "The plan shows what land may be used for. It does not show homes, people or what is built today." }),
-    el("p", { className: "small", textContent: `Stations are those whose exits are in LTA's file of ${plan.index.stationFile}. It has Marina South, which is not open yet. Lines still being built, such as the Jurong Region Line, are not counted.` }));
+    el("p", { className: "small", textContent: `Stations are those whose exits are in LTA's file of ${plan.index.stationFile}. It has Marina South, which is not open yet. Lines still being built, such as the Jurong Region Line, are not counted. These shares count the land itself; a question under \u201cAsk\u201d counts whole parcels and gives higher figures.` }));
   if (jump) { const h = box.querySelector("h2")!; h.scrollIntoView({ block: "center" }); h.focus({ preventScroll: true }); }
   await showMap(mix);
 }
@@ -282,12 +293,13 @@ async function writeBrief(area: string, mine: number, jump: boolean, warning: st
 async function walk() {
   const mine = ++turn, box = $("walk"), pc = (v: number) => `${Math.round(100 * v)}%`;
   let w: Walk;
-  try { w = await load<Walk>("walk.json"); } catch { return box.replaceChildren(sayNote("The figures could not be loaded. Please reload the page.")); }
+  try { w = await load<Walk>("walk.json"); } catch { map!.clear(); return box.replaceChildren(sayNote("The figures could not be loaded. Please reload the page.")); }
   if (mine !== turn) return;
   const near = w.within["800"], key = (cls: string, text: string) => el("span", {}, el("i", { className: cls }), text);
   box.replaceChildren(el("h2", { textContent: "Near on the map, far on foot" }),
-    el("p", { className: "big" }, "Circles of 800 m around the station exits cover ", el("b", { textContent: pc(near.line) }), " of the land for homes. Along streets and paths, only ", el("b", { textContent: pc(near.walk) }), " is within 800 m."),
-    el("p", { textContent: `About ${whole(Math.round(w.looks_near_ha / 100) * 100)} of ${whole(Math.round(w.homes_ha / 100) * 100)} ha look near on the map and are more than 800 m away on foot. For ${pc(w.of_that_800_to_1000)} of it the walk is 800 to 1,000 m. Beyond the first 300 m, the walk is typically ${w.median_detour.toFixed(1)} times the straight line. Likely reasons: curved roads, and expressways, canals and walled estates in the way.` }),
+    el("p", { className: "big" }, "Circles of 800 m around the station exits cover ", el("b", { textContent: pc(near.line) }), " of the land for homes. Along streets and paths, about ", el("b", { textContent: pc(near.walk) }), " is within 800 m."),
+    el("p", { textContent: `How people get from inside an estate to the nearest path is not on the map. Depending on how that is counted, the share on foot is ${pc(near.walk_low)} to ${pc(near.walk_high)}.` }),
+    el("p", { textContent: `So about ${pc(w.looks_near)} of the land for homes looks near on the map and is not. Most of it (${pc(w.of_that_line_over_600)}) is already more than 600 m away in a straight line, so an ordinary detour is enough. For ${pc(w.of_that_800_to_1000)} of it the walk is no more than 1 km.` }),
     el("h3", { textContent: "Land for homes within 800 m of a station, by planning area" }), el("p", { className: "keys" }, key("foot", "on foot"), key("", "in a straight line")),
     el("div", { className: "gaps" }, ...w.areas.filter((a) => a.ha >= 200).sort((a, b) => a.walk - a.line - b.walk + b.line).map((a) => {
       const line = el("i"), foot = el("b", { className: "foot" }), straight = el("b");
@@ -296,7 +308,7 @@ async function walk() {
       row.onclick = () => { view("brief"); void brief(a.area, true, true); };
       return row;
     })),
-    el("p", { className: "small", textContent: "Areas with at least 200 ha for homes. Measured from points every 20 m on that land to the nearest exit. Walks follow OpenStreetMap: covered walkways that are missing there make the true walk shorter, and fences and gates that are missing make it longer. Land is not people: a tower and a bungalow count by their land." }));
+    el("p", { className: "small", textContent: "Areas with at least 200 ha for homes, measured from points every 20 m on that land. Walks follow OpenStreetMap: ways through estates and covered walkways that are missing there make the true walk shorter, fences and gates that are missing make it longer. Land is not people: a tower and a bungalow count by their land. A question under \u201cAsk\u201d counts whole parcels and gives higher figures." }));
   try { await map!.gaps(new Map(w.areas.filter((a) => a.ha >= 200).map((a) => [a.area, a.line - a.walk]))); } catch { $("legend").textContent = "The map could not be loaded."; }
 }
 
@@ -345,10 +357,11 @@ async function route() {
   return ask(EXAMPLES[0][1], false);
 }
 
-let waiting = false, opening = true;
+let waiting = false, opening = true, failed = false;
 async function start() {
   $("form").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (failed) return say([sayNote("The page could not start: the data did not load. Please reload.")]);
     if (!map) { waiting = true; return say([el("p", { textContent: "Loading the plan. Your question is next\u2026" })]); }
     void ask($<HTMLInputElement>("question").value).then(() => $("answer").focus({ preventScroll: innerWidth > 860 }));
   });
@@ -387,4 +400,4 @@ async function start() {
   opening = false;
 }
 
-start().catch(() => say([sayNote("The page could not start: the data did not load. Please reload.")]));
+start().catch(() => { failed = true; say([sayNote("The page could not start: the data did not load. Please reload.")]); });

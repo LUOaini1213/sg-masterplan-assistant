@@ -120,7 +120,8 @@
     "landuse": 113369,
     "planning_areas": 55,
     "subzones": 332,
-    "mrt_stations": 188
+    "mrt_stations": 188,
+    "station_exits": 624
   },
   "broken_shapes_repaired": 3,
   "specks_left_out": 25,

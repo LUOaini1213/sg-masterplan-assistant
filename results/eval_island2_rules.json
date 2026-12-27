@@ -11,13 +11,14 @@
  "question_set": "island2",
  "area_rtol": 0.001,
  "questions_sha256": "decc73c0cd88f5fe9c00ae788fceb86e46d7c66d6ed45cb4a5a2d333f2691738",
- "median_seconds_to_run_a_query": 0.021,
- "slowest_seconds": 2.268,
+ "median_seconds_to_run_a_query": 0.025,
+ "slowest_seconds": 3.53,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,
   "subzones": 332,
-  "mrt_stations": 188
+  "mrt_stations": 188,
+  "station_exits": 624
  },
  "outcomes": [
   {

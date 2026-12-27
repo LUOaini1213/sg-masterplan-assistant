@@ -24,10 +24,10 @@ def island():
     """Parcels and stations of data/island, read with pyarrow and shapely only."""
     import pyarrow.parquet as pq
     from shapely import from_wkb
-    d = {n: pq.read_table(ROOT / "data" / "island" / f"{n}.parquet").to_pylist() for n in ("landuse", "mrt_stations")}
+    d = {n: pq.read_table(ROOT / "data" / "island" / f"{n}.parquet").to_pylist() for n in ("landuse", "mrt_stations", "station_exits")}
     parcels = [(p, from_wkb(p["geometry"])) for p in d["landuse"]]
     stations = {p["STATION"]: from_wkb(p["geometry"]) for p in d["mrt_stations"]}
-    points = list(stations.values())
+    points = [from_wkb(p["geometry"]) for p in d["station_exits"]]
     nearest = STRtree(points).query_nearest([g for _, g in parcels], all_matches=False)[1]
     walk = {p["OBJECTID"]: p["WALK_M"] for p in pq.read_table(ROOT / "data" / "island" / "walk.parquet").to_pylist()}
     for (p, g), i in zip(parcels, nearest):

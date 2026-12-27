@@ -8,9 +8,10 @@ number may be made up. URA tried GPT-4 on planning questions in 2023 and found t
 **Idea.** Let words choose the query and let the plan data give the number. Show how the question was read, so
 that the person can correct it, and say no when the data cannot answer.
 
-**A first finding.** Circles of 800 m around the station exits cover 69% of the land for homes. Along streets and paths, only 46%
-is within 800 m. About 3,300 ha look near on the map and are not. In Tanglin the share falls from 81% to 35%. Walks follow OpenStreetMap: missing covered
-walkways make the true walk shorter, missing fences and gates make it longer.
+**A first finding.** Circles of 800 m around the station exits cover 69% of the land for homes. Along streets and paths, about 46% is
+within 800 m (43% to 53%, depending on how people get from inside an estate to the nearest path). So about 24% of that land looks near on the
+map and is not. In Tanglin the share falls from 81% to 35%. Walks follow OpenStreetMap: ways through estates and covered walkways that are
+missing there make the true walk shorter, fences and gates that are missing make it longer.
 
 **Users, assumed and not yet interviewed**
 
@@ -39,9 +40,9 @@ walkways make the true walk shorter, missing fences and gates make it longer.
 
 | Measure | Target | Now |
 |---|---|---|
-| Unseen questions answered rightly at the first try | 85% | 112 of 140 (80%), four sets |
-| Questions it should refuse and does | 95% | 42 of 46 (91%) |
-| A wrong answer comes with a warning | 100% | 8 of 8 on the last set; a review then found dozens of others without one, and the parser was rewritten |
+| Unseen questions answered rightly at the first try | 85% | 150 of 182 (82%) over five sets; 38 of 42 (90%) on the last one |
+| Questions it should refuse and does | 95% | 60 of 64 (94%) over five sets; 18 of 18 on the last one |
+| A wrong answer comes with a warning | 100% | Not reached: two rounds of reviewers aimed at weak spots and found many without one. Those are fixed and kept as tests; free wording has no end |
 | A wrong reading noticed by the user | 90% | Not measured: needs people |
 | Time to a figure, against GIS software | Half | Not measured: needs people |
 

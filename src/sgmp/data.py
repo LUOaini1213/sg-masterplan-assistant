@@ -28,10 +28,10 @@ def covered():
 
 @lru_cache(maxsize=1)
 def station_distance():
-    """Metres from the edge of each parcel to the nearest station, in a straight line."""
+    """Metres from the edge of each parcel to the nearest station exit, in a straight line."""
     d = load()
-    parcels, stations = d["landuse"].geometry, d["stations"].geometry
-    (i, _), dist = stations.sindex.nearest(parcels, return_all=False, return_distance=True)
+    parcels, exits = d["landuse"].geometry, d["exits"].geometry
+    (i, _), dist = exits.sindex.nearest(parcels, return_all=False, return_distance=True)
     return pd.Series(dist, index=parcels.index[i]).reindex(parcels.index)
 
 
@@ -52,4 +52,6 @@ def load():
         "planning_areas": _read("planning_areas"),
         "subzones": _read("subzones"),
         "stations": _read("mrt_stations"),
+        # the first two-area extract kept only the middle of each station
+        "exits": _read("station_exits" if (DATA_DIR / "station_exits.parquet").exists() else "mrt_stations"),
     }

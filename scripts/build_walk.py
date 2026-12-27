@@ -8,7 +8,9 @@ A parcel is reached from any point of the network within GATE metres of its edge
 within REACH metres, such as one on an island, has no route: WALK_M is NO_ROUTE, which is beyond every distance.
 
 results/walk.json is about land, not parcels: points on a grid over all land for homes, each with its own two distances.
-A parcel can be large, and only part of it near a station.
+A parcel can be large, and only part of it near a station. How people get from inside a parcel to a path is not mapped, so the
+walk is worked out in three ways: "walk" joins the best of the eight nearest points of the network, "walk_low" only the
+nearest one, and "walk_high" lets people walk straight across their own parcel to any path within GATE metres of it.
 """
 import json
 import sys
@@ -59,9 +61,27 @@ def from_exits(xy, m, exits):
 
 def on_foot(points, tree, walk, gate, k=8):
     """Metres on foot from points on the ground: the best of the nearest few points of the network within the gate."""
-    d, j = tree.query(points, k=k, workers=-1)
+    d, j = tree.query(points, k=[*range(1, k + 1)], workers=-1)
     best = np.where(d <= gate, walk[j] + d, np.inf).min(axis=1)
     return np.where(np.isfinite(best), best, walk[j[:, 0]] + d[:, 0]), d[:, 0]
+
+
+def across(shapes, xy, parcel, tree, walk):
+    """Metres on foot when people may walk straight across their own parcel to any path within GATE metres of it."""
+    out = np.full(len(xy), np.inf)
+    order = np.argsort(parcel, kind="stable")
+    first = np.flatnonzero(np.r_[True, np.diff(parcel[order]) > 0])
+    for rows in np.split(order, first[1:]):
+        g = shapes[parcel[rows[0]]]
+        x0, y0, x1, y1 = g.bounds
+        near = np.asarray(tree.query_ball_point([(x0 + x1) / 2, (y0 + y1) / 2], np.hypot(x1 - x0, y1 - y0) / 2 + GATE), dtype=int)
+        if len(near):
+            near = near[shapely.dwithin(g, shapely.points(tree.data[near]), GATE)]
+        for part in np.array_split(rows, max(1, len(rows) * max(len(near), 1) // 4_000_000)):
+            if len(near) and len(part):
+                d = np.hypot(xy[part, 0][:, None] - tree.data[near, 0], xy[part, 1][:, None] - tree.data[near, 1])
+                out[part] = (d + walk[near]).min(axis=1)
+    return out
 
 
 def parcels(lu, exits, tree, walk):
@@ -89,8 +109,11 @@ def land(lu, exits, tree, walk):
     line = cKDTree(exits).query(xy)[0]
     foot, gap = on_foot(xy, tree, walk, np.inf)
     foot[gap > REACH + 200] = NO_ROUTE  # deep inside a parcel without paths
-    foot = np.maximum(foot, line)
-    p = pd.DataFrame({"area": h.PLN_AREA_N.to_numpy()[parcel], "line": line, "walk": foot})
+    low = on_foot(xy, tree, walk, np.inf, k=1)[0]
+    low[gap > REACH + 200] = NO_ROUTE
+    high = np.minimum(across(h.geometry.to_numpy(), xy, parcel, tree, walk), foot)
+    p = pd.DataFrame({"area": h.PLN_AREA_N.to_numpy()[parcel], "line": line, "walk": np.maximum(foot, line),
+                      "walk_low": np.maximum(low, line), "walk_high": np.maximum(high, line)})
     ha = h.assign(ha=h.geometry.area / 1e4).groupby("PLN_AREA_N").ha.sum()
 
     def share(q, c, m):
@@ -99,10 +122,12 @@ def land(lu, exits, tree, walk):
     lost = (p.line <= 800) & (p.walk > 800)
     return {
         "homes_ha": round(total), "points": len(p), "grid_m": GRID,
-        "within": {str(m): {c: share(p, c, m) for c in ("line", "walk")} for m in (400, 800, 1200)},
-        "looks_near_ha": round(float(lost.mean()) * total), "of_that_800_to_1000": round(float((p.walk[lost] <= 1000).mean()), 3),
+        "within": {str(m): {c: share(p, c, m) for c in ("line", "walk", "walk_low", "walk_high")} for m in (400, 800, 1200)},
+        "looks_near_ha": round(float(lost.mean()) * total), "looks_near": round(float(lost.mean()), 3),
+        "of_that_line_over_600": round(float((p.line[lost] > 600).mean()), 3), "of_that_800_to_1000": round(float((p.walk[lost] <= 1000).mean()), 3),
         "median_detour": round(float((p.walk / p.line)[(p.line > 300) & (p.walk < NO_ROUTE)].median()), 2),
-        "areas": [{"area": a, "ha": round(float(ha[a]), 1), "line": share(q, "line", 800), "walk": share(q, "walk", 800)}
+        "areas": [{"area": a, "ha": round(float(ha[a]), 1), "line": share(q, "line", 800), "walk": share(q, "walk", 800),
+                   "walk_low": share(q, "walk_low", 800), "walk_high": share(q, "walk_high", 800)}
                   for a, q in p.groupby("area") if a]}
 
 

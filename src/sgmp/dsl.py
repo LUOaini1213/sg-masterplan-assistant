@@ -195,7 +195,7 @@ def to_sql(q):
     if "access" in q:
         a = q["access"]
         where.append(f"walk_m {'<=' if a['cmp'] == 'within' else '>'} {a['distance_m']:g}  -- walk to the nearest station exit, worked out beforehand; 99999 where there is no route"
-                     if a.get("by") == "walk" else f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM mrt_stations AS s\n"
+                     if a.get("by") == "walk" else f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM station_exits AS s\n"
                      f"              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, {a['distance_m']:g}))")
     if q["op"] == "rank":
         where.append(f"{q['by']} <> ''  -- a few parcels lie in none")

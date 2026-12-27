@@ -62,6 +62,10 @@ export function sentence(a: Answer): [string, string, string] {
     const g = a.groups!, kind = q.by === "subzone" ? "subzone" : "planning area", scope = q.planning_area ? ` in ${placeName(q.planning_area)}` : "";
     if (!g.length) return ["No ", kind, `${scope} has ${what(q, "parcels")}.`];
     if (everything && q.measure === "area") return ["", placeName(g[0].name), ` is the largest ${kind}${scope}: the plan covers ${land(g[0].m2)} there.`];
+    if (q.access && q.measure === "area") {
+      const near = what({ ...q, land_use: undefined, gpr: undefined }, "").trim(), { access, ...rest } = q;
+      return ["", placeName(g[0].name), ` is the ${kind}${scope} with the most ${what(rest, "land")} in parcels that ${access.cmp === "within" ? "reach" : "lie wholly"} ${near}: ${land(g[0].m2)}.`];
+    }
     return ["", placeName(g[0].name), ` is the ${kind}${scope} with the most ${q.measure === "count" ? `${what(q, "parcels")}: ${whole(g[0].parcels)}` : `${what(q, "land")}: ${land(g[0].m2)}`}.`];
   }
   if (!a.parcels) return ["There are ", "no", ` ${what(q, "parcels")} ${where(q)}.`];
@@ -70,7 +74,7 @@ export function sentence(a: Answer): [string, string, string] {
     if (q.access) {                                                          // whole parcels: say so in the sentence itself
       const kinds = q.op === "breakdown" ? `, with ${count(a.groups!.length, "kind")} of use` : "";
       const { access, ...rest } = q, near = what({ ...q, land_use: undefined, gpr: undefined }, "").trim();
-      return ["There are ", land(a.m2), ` of ${what(rest, "land")} ${where(q)} in ${count(a.parcels, "parcel")} ${access.cmp === "within" ? `that ${one ? "reaches" : "reach"} ${near}` : `${near}`}${kinds}.`];
+      return ["There are ", land(a.m2), ` of ${what(rest, "land")} ${where(q)} in ${count(a.parcels, "parcel")} ${access.cmp === "within" ? `that ${one ? "reaches" : "reach"} ${near}` : `that ${one ? "lies" : "lie"} wholly ${near}`}${kinds}.`];
     }
     const kinds = q.op === "breakdown" ? `, with ${count(a.groups!.length, "kind")} of use` : `, in ${count(a.parcels, "parcel")}`;
     if (everything) return [`${upper(where(q))}, the plan covers `, land(a.m2), `, water and reserve sites included${kinds}.`];

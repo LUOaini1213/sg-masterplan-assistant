@@ -51,7 +51,8 @@ Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/me
   (landed housing, envelope control, special detailed plan, not applicable). I did not find
   a field dictionary on data.gov.sg; the metadata API lists the attributes without
   descriptions.
-- Station points are the centroid of each station's exits, not an official station
+- Distances to any station end at the nearest exit (`data/island/station_exits.parquet`). For a named station the circle is drawn around
+  one point, the centroid of the station's exits, not an official station
   location. Half of the exits lie within 63 m of that point and 95% within 181 m; the furthest is 320 m
   away. Woodlands, for example, has exits on both sides of a large interchange.
 - I did not check this data against URA's own Master Plan viewer. The layer is described
@@ -70,21 +71,27 @@ exit file has only codes such as CC30 for them), MRT and LRT exits of one statio
 
 The network comes from OpenStreetMap (BBBike extract of 20 September 2026) through `scripts/build_walk_network.py`: every way that
 people may walk on, with the shared foot and cycle paths and the park connectors, cut every 15 m so that a path can be joined
-anywhere. 1,284,676 points are connected. `scripts/build_walk.py` then works out two things:
+anywhere. Left out: roads tagged as private and open squares. Kept: ways tagged access=no unless they are closed to people on foot. Each of
+these moves the share within 800 m by half a point at most. 1,284,676 points are connected. `scripts/build_walk.py` then works out two things:
 
 - **For each parcel** (`walk.parquet`): metres on foot, and in a straight line, from its edge to the nearest station exit. A
   parcel is served by any point of a path within 40 m of its edge; 1,190 parcels have none that close and start from the nearest one. 787
   parcels, most of them on islands, are more than 200 m from any path. They have no route (99999), which is beyond every distance.
 - **For the land** (`walk.json`): the same two distances from 350,958 points, one every 20 m on land for homes. A parcel can be large
-  and only partly near a station, so shares of land are taken from these points and not from parcels.
+  and only partly near a station, so shares of land are taken from these points and not from parcels. How people get from inside a parcel to
+  a path is not mapped, so the walk is worked out in three ways: to the best of the eight nearest points of the network (46% within
+  800 m), to the nearest one only (43%), and straight across the own parcel to any path within 40 m of it (53%). A point more than 400 m from
+  any path has no route.
 
 622 of the 624 exits are within 80 m of a path and used for the walk. The two others are Marina Bay Exit 4 and Gardens by the Bay Exit 2.
 The file has four exits of Marina South, which was not open in December 2026.
 
 - **Checks:** no walk is shorter than the straight line to the same exits. The share of land inside the 800 m circles was worked out a second
   time by cutting the parcels with the circles: 69% both ways. The first version left out the shared paths and counted whole parcels; a review
-  found both, and an independent calculation of 500 parcels agreed with the method. Nobody has walked the routes.
-- **Limits:** covered walkways and ways through void decks that OpenStreetMap lacks make the true walk shorter. Fences and gates that are
+  found both. A second reviewer worked the shares out again with another program and 60,000 random points: 69.6% in a straight line, and 43% to
+  53% on foot under the same choices. Nobody has walked the routes.
+- **Limits:** ways through housing estates, void decks and covered walkways that OpenStreetMap lacks make the true walk shorter, by several
+  points on land with HDB flats. Fences and gates that are
   not mapped make it longer. Waiting at crossings is not counted.
 - **Licence:** © OpenStreetMap contributors. Both files, and the walking distances on the page and in its downloads, are derived from
   OpenStreetMap and are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not under the MIT licence of the code.
