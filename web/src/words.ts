@@ -8,7 +8,7 @@ const GROUPS: [string, string, string[]][] = [
   ["Homes with shops", "#d9804f", ["RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "COMMERCIAL & RESIDENTIAL"]],
   ["Commerce", "#3f7fd1", ["COMMERCIAL", "COMMERCIAL / INSTITUTION"]],
   ["Hotel", "#1b4b91", ["HOTEL"]],
-  ["White site (mixed use, open)", "#e9f1ff", ["WHITE", "BUSINESS 1 - WHITE", "BUSINESS 2 - WHITE", "BUSINESS PARK - WHITE"]],
+  ["White site (mixed use, open)", "#f59ac1", ["WHITE", "BUSINESS 1 - WHITE", "BUSINESS 2 - WHITE", "BUSINESS PARK - WHITE"]],
   ["Business 1 and business park", "#cfa3dc", ["BUSINESS 1", "BUSINESS PARK"]],
   ["Business 2", "#8b55a5", ["BUSINESS 2"]],
   ["Schools, health, community, worship", "#e4606b", ["CIVIC & COMMUNITY INSTITUTION", "EDUCATIONAL INSTITUTION", "HEALTH & MEDICAL CARE", "PLACE OF WORSHIP"]],
@@ -37,7 +37,8 @@ const CMP = { ">": "above", ">=": "of at least", "<": "below", "<=": "of at most
 function what(q: Query, noun: string) {
   const kinds = q.land_use ? (q.land_use.length > 4 ? `${noun} of ${q.land_use.length} kinds` : `${and(q.land_use.map((c) => codeName(c).toLowerCase()))} ${noun}`) : noun;
   const gpr = q.gpr ? ` with a plot ratio ${CMP[q.gpr.cmp]} ${q.gpr.value}` : "";
-  const reach = q.access ? `${gpr ? "," : ""} ${q.access.cmp === "within" ? "within" : "more than"} ${metres(q.access.distance_m)} ${q.access.cmp === "within" ? "of" : "from"} a station` : "";
+  const near = q.access?.cmp === "within", far = q.access && metres(q.access.distance_m);
+  const reach = !q.access ? "" : `${gpr ? "," : ""} ${near ? "within" : "more than"} ${q.access.by === "walk" ? `a walk of ${far}` : far} ${near ? (q.access.by === "walk" ? "to" : "of") : (q.access.by === "walk" ? "to" : "from")} a station`;
   return kinds + gpr + reach;
 }
 function where(q: Query) {
@@ -47,20 +48,31 @@ function where(q: Query) {
   return [near, area].filter(Boolean).join(", ");
 }
 
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const count = (n: number, one: string, many = `${one}s`) => `${whole(n)} ${n === 1 ? one : many}`;
+/** Hectares, and square kilometres for large areas. */
+const land = (m2: number) => (m2 >= 1e6 ? `${ha(m2)} ha (${(m2 / 1e6).toLocaleString("en-SG", { maximumFractionDigits: m2 >= 1e8 ? 0 : 1 })} km\u00b2)` : `${ha(m2)} ha`);
+
 /** The answer as [plain, strong, plain] parts of one sentence. */
 export function sentence(a: Answer): [string, string, string] {
-  const q = a.query, n = whole(a.parcels), one = a.parcels === 1;
+  const q = a.query, n = whole(a.parcels), one = a.parcels === 1, everything = !q.land_use && !q.gpr && !q.access;
   if (q.op === "refuse") return ["", "I cannot answer that.", ""];
   if (q.op === "rank") {
     const g = a.groups!, kind = q.by === "subzone" ? "subzone" : "planning area", scope = q.planning_area ? ` in ${placeName(q.planning_area)}` : "";
     if (!g.length) return ["No ", kind, `${scope} has ${what(q, "parcels")}.`];
-    return ["", placeName(g[0].name), ` is the ${kind}${scope} with the most ${q.measure === "count" ? `${what(q, "parcels")}: ${whole(g[0].parcels)}` : `${what(q, "land")}: ${ha(g[0].m2)} ha`}.`];
+    if (everything && q.measure === "area") return ["", placeName(g[0].name), ` is the largest ${kind}${scope}: the plan covers ${land(g[0].m2)} there.`];
+    return ["", placeName(g[0].name), ` is the ${kind}${scope} with the most ${q.measure === "count" ? `${what(q, "parcels")}: ${whole(g[0].parcels)}` : `${what(q, "land")}: ${land(g[0].m2)}`}.`];
   }
   if (!a.parcels) return ["There are ", "no", ` ${what(q, "parcels")} ${where(q)}.`];
   if (q.op === "count") return ["There ", `${one ? "is" : "are"} ${n}`, ` ${what(q, one ? "parcel" : "parcels")} ${where(q)}.`];
-  if (q.op === "total_area") return ["There are ", `${ha(a.m2)} ha`, ` of ${what(q, "land")} ${where(q)}, in ${n} ${one ? "parcel" : "parcels"}.`];
-  if (q.op === "breakdown") return ["The ", `${ha(a.m2)} ha`, ` of ${what(q, "land")} ${where(q)} have ${a.groups!.length} kinds of use.`];
-  const order = q.sort === "area_desc" ? "largest " : "", top = q.limit !== undefined && a.parcels >= q.limit;
-  if (top && one) return ["This is the ", `${order || "first "}${what(q, "parcel")}`, ` ${where(q)}.`];
-  return [top ? "These are the " : "There are ", n, ` ${top ? order : ""}${what(q, one ? "parcel" : "parcels")} ${where(q)}${q.sort === "gpr_desc" ? ", highest plot ratio first" : ""}.`];
+  if (q.op === "total_area" || q.op === "breakdown") {
+    const kinds = q.op === "breakdown" ? `, with ${count(a.groups!.length, "kind")} of use` : `, in ${count(a.parcels, "parcel")}`;
+    if (everything) return [`${upper(where(q))}, the plan covers `, land(a.m2), `, water and reserve sites included${kinds}.`];
+    return ["There are ", land(a.m2), ` of ${what(q, "land")} ${where(q)}${kinds}.`];
+  }
+  const all = a.total!, asked = q.limit, of = `${what(q, all === 1 ? "parcel" : "parcels")} ${where(q)}`;
+  if (asked === undefined || all < asked) return [`There ${all === 1 ? "is" : "are"}${asked === undefined ? "" : " only"} `, whole(all), ` ${of}${q.sort === "gpr_desc" ? ", highest plot ratio first" : q.sort === "area_desc" ? ", largest first" : ""}.`];
+  if (q.sort === "gpr_desc" && a.best) return [`The highest plot ratio of ${all === 1 ? "the" : `the ${whole(all)}`} ${of} is `, a.best.gpr, `, on ${count(a.best.tied, "parcel")}${asked > 1 ? `. These are the first ${asked}` : ""}.`];
+  if (q.sort === "area_desc") return asked === 1 ? [`The largest of the ${whole(all)} ${of} has `, land(a.rows[0].m2), "."] : ["These are the ", `${asked} largest`, ` of the ${whole(all)} ${of}.`];
+  return ["Here " + (asked === 1 ? "is " : "are "), `${asked} of the ${whole(all)}`, ` ${of}, in the order of their numbers.`];
 }

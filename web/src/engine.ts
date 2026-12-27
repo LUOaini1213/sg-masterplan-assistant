@@ -7,10 +7,11 @@ export type Index = {
   areas: { name: string; region: string; parcels: number; box: [number, number, number, number] }[]; subzones: string[]; codes: string[];
   gprs: string[]; vintage: string; subzoneArea: Record<string, string>; stations: [string, number, number][];
 };
-type Columns = { id: number[]; code: number[]; gpr: number[]; subzone: number[]; half_cm2: number[]; cm: number[] };
+type Columns = { id: number[]; code: number[]; gpr: number[]; subzone: number[]; half_cm2: number[]; cm: number[]; walk: number[] };
 export type Row = { parcel: number; m2: number; shape?: Shape };            // shape only where the circle cut it
 export type Group = { name: string; parcels: number; m2: number };
-export type Answer = { query: Query; rows: Row[]; groups?: Group[]; parcels: number; m2: number; circle?: Ring; notes: string[] };
+export type Answer = { query: Query; rows: Row[]; groups?: Group[]; parcels: number; m2: number; circle?: Ring; notes: string[];
+  total?: number; best?: { gpr: string; tied: number }; everyGroup?: Group[] };   // before a limit: how many parcels, the first plot ratio, all places
 export type Load = <T>(path: string) => Promise<T>;
 
 export class Plan {
@@ -74,7 +75,7 @@ export class Plan {
     const sz = q.subzone === undefined ? -1 : subzones.indexOf(q.subzone);
     const gpr = q.gpr && { ">": (v: number, w: number) => v > w, ">=": (v: number, w: number) => v >= w, "<": (v: number, w: number) => v < w, "<=": (v: number, w: number) => v <= w, "=": (v: number, w: number) => Math.abs(v - w) < 1e-9 }[q.gpr.cmp];
     const fits = (i: number) => (!codeSet || codeSet.has(t.code[i])) && (sz < 0 || t.subzone[i] === sz)
-      && (!gpr || gpr(this.gprValue[t.gpr[i]], q.gpr!.value)) && (!q.access || (t.cm[i] <= q.access.distance_m * 100) === (q.access.cmp === "within"));
+      && (!gpr || gpr(this.gprValue[t.gpr[i]], q.gpr!.value)) && (!q.access || (q.access.by === "walk" ? t.walk[i] <= q.access.distance_m * 10 : t.cm[i] <= q.access.distance_m * 100) === (q.access.cmp === "within"));
     let rows: Row[] = [], ring: Ring | undefined;
     const notes: string[] = [];
     const only = q.planning_area === undefined ? undefined : areas.findIndex((a) => a.name === q.planning_area);
@@ -101,10 +102,13 @@ export class Plan {
       const [from, to] = only === undefined ? [0, this.start[areas.length]] : [this.start[only], this.start[only + 1]];
       for (let i = from; i < to; i++) if (fits(i)) rows.push({ parcel: i, m2: t.half_cm2[i] / 20000 });
     }
+    let total: number | undefined, best: Answer["best"], everyGroup: Group[] | undefined;
     const id = (r: Row) => t.id[r.parcel], byArea = (a: Row, b: Row) => b.m2 - a.m2 || id(a) - id(b);
     if (q.op === "list") {
       const g = (r: Row) => { const v = this.gprValue[t.gpr[r.parcel]]; return Number.isNaN(v) ? -1 : v; };
       rows.sort(q.sort === "area_desc" ? byArea : q.sort === "gpr_desc" ? (a, b) => g(b) - g(a) || id(a) - id(b) : (a, b) => id(a) - id(b));
+      total = rows.length;
+      if (rows.length && q.sort === "gpr_desc" && g(rows[0]) >= 0) best = { gpr: this.index.gprs[t.gpr[rows[0].parcel]], tied: rows.filter((r) => g(r) === g(rows[0])).length };
       if (q.limit !== undefined) rows = rows.slice(0, q.limit);
     }
     let groups: Group[] | undefined;
@@ -120,18 +124,19 @@ export class Plan {
       const name = (a: Group, b: Group) => (a.name < b.name ? -1 : 1);
       groups = [...m.values()].sort(q.op === "rank" && q.measure === "count" ? (a, b) => b.parcels - a.parcels || b.m2 - a.m2 || name(a, b) : (a, b) => b.m2 - a.m2 || name(a, b));
       if (q.op === "rank") {
+        everyGroup = groups;
         if (q.limit !== undefined) groups = groups.slice(0, q.limit);
         const kept = new Set(groups.map((g) => g.name));
         rows = rows.filter((r) => kept.has(key(r.parcel)));
       }
     }
-    return { query: q, rows, groups, parcels: rows.length, m2: rows.reduce((s, r) => s + r.m2, 0), circle: ring, notes };
+    return { query: q, rows, groups, parcels: rows.length, m2: rows.reduce((s, r) => s + r.m2, 0), circle: ring, notes, total, best, everyGroup };
   }
 
   /** What the table of a list and the pop-up of a parcel show. */
   async parcel(i: number) {
     const t = await this.table();
-    return { id: t.id[i], code: this.index.codes[t.code[i]], gpr: this.index.gprs[t.gpr[i]], area: this.index.areas[this.areaOf(i)].name, subzone: this.index.subzones[t.subzone[i]], m2: t.half_cm2[i] / 20000, nearest: t.cm[i] / 100 };
+    return { id: t.id[i], code: this.index.codes[t.code[i]], gpr: this.index.gprs[t.gpr[i]], area: this.index.areas[this.areaOf(i)].name, subzone: this.index.subzones[t.subzone[i]], m2: t.half_cm2[i] / 20000, nearest: t.cm[i] / 100, walk: t.walk[i] / 10 };
   }
 }
 

@@ -1,0 +1,3267 @@
+{
+ "model": "qwen3.5:4b",
+ "n": 100,
+ "rules_right": 85,
+ "model_right": 72,
+ "agree": 58,
+ "agree_right": 58,
+ "differ": 42,
+ "differ_one_right": 38,
+ "rules_wrong": 15,
+ "rules_wrong_and_flagged": 15,
+ "right_if_the_user_picks": 96,
+ "median_seconds": 11.8,
+ "rows": [
+  {
+   "id": "I01",
+   "question": "How many residential plots are there in Ang Mo Kio?",
+   "gold": {
+    "op": "count",
+    "planning_area": "ANG MO KIO",
+    "land_use": [
+     "RESIDENTIAL"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "ANG MO KIO",
+    "land_use": [
+     "RESIDENTIAL"
+    ]
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "ANG MO KIO",
+    "land_use": [
+     "RESIDENTIAL"
+    ]
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"ANG MO KIO\", \"land_use\": [\"RESIDENTIAL\"]}",
+   "seconds": 11.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I02",
+   "question": "Hotel and commercial sites around Farrer Park station",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "FARRER PARK",
+     "radius_m": 400
+    },
+    "land_use": [
+     "HOTEL",
+     "COMMERCIAL"
+    ]
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "COMMERCIAL",
+     "HOTEL"
+    ],
+    "near": {
+     "station": "FARRER PARK",
+     "radius_m": 400.0
+    }
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "COMMERCIAL",
+     "HOTEL"
+    ],
+    "near": {
+     "station": "FARRER PARK",
+     "radius_m": 400.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"FARRER PARK\", \"radius_m\": 400}, \"land_use\": [\"HOTEL\", \"COMMERCIAL\"]}",
+   "seconds": 12.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I03",
+   "question": "total industrial land in tuas, in ha",
+   "gold": {
+    "op": "total_area",
+    "planning_area": "TUAS",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "planning_area": "TUAS",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ]
+   },
+   "model": {
+    "op": "total_area",
+    "planning_area": "TUAS",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"planning_area\": \"TUAS\", \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\"]}",
+   "seconds": 9.2,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I04",
+   "question": "Who owns the commercial plots around Bedok MRT?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "owners are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"owners are not supported\"}",
+   "seconds": 6.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I05",
+   "question": "Please list the residential plots in the Tanglin subzone with a GPR of at most 2.1.",
+   "gold": {
+    "op": "list",
+    "subzone": "TANGLIN",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<=",
+     "value": 2.1
+    }
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "TANGLIN",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<=",
+     "value": 2.1
+    }
+   },
+   "model": {
+    "op": "list",
+    "subzone": "TANGLIN",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<=",
+     "value": 2.1
+    }
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"TANGLIN\", \"land_use\": [\"RESIDENTIAL\"], \"gpr\": {\"cmp\": \"<=\", \"value\": 2.1}}",
+   "seconds": 15.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I06",
+   "question": "What is the land-use mix of the North-Eastern Islands?",
+   "gold": {
+    "op": "breakdown",
+    "planning_area": "NORTH-EASTERN ISLANDS"
+   },
+   "rules": {
+    "op": "breakdown",
+    "planning_area": "NORTH-EASTERN ISLANDS"
+   },
+   "model": {
+    "op": "breakdown",
+    "planning_area": "NORTH-EASTERN ISLANDS"
+   },
+   "raw": "{\"op\": \"breakdown\", \"planning_area\": \"NORTH-EASTERN ISLANDS\"}",
+   "seconds": 12.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I07",
+   "question": "white sites within 0.8 km of Woodlands MRT, minimum plot ratio 3.5",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "WOODLANDS",
+     "radius_m": 800
+    },
+    "land_use": [
+     "WHITE"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 3.5
+    }
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "GPR condition not understood: say 'GPR at least 3' or 'GPR at most 3'"
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "WHITE"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 3.5
+    },
+    "near": {
+     "station": "WOODLANDS",
+     "radius_m": 800.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"WOODLANDS\", \"radius_m\": 800}, \"land_use\": [\"WHITE\"], \"gpr\": {\"cmp\": \">=\", \"value\": 3.5}}",
+   "seconds": 14.8,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I08",
+   "question": "How many commercial plots are in People's Park?",
+   "gold": {
+    "op": "count",
+    "subzone": "PEOPLE'S PARK",
+    "land_use": [
+     "COMMERCIAL"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "subzone": "PEOPLE'S PARK",
+    "land_use": [
+     "COMMERCIAL"
+    ]
+   },
+   "model": {
+    "op": "count",
+    "subzone": "PEOPLE'S PARK",
+    "land_use": [
+     "COMMERCIAL"
+    ]
+   },
+   "raw": "{\"op\": \"count\", \"subzone\": \"PEOPLE'S PARK\", \"land_use\": [\"COMMERCIAL\"]}",
+   "seconds": 10.5,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I09",
+   "question": "Industrial plots in Clementi larger than 5,000 sqm, please",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "filtering by parcel size is not supported"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "CLEMENTI",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "sort": "area_desc",
+    "limit": 50
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"CLEMENTI\", \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\"], \"sort\": \"area_desc\", \"limit\": 50}",
+   "seconds": 15.2,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I10",
+   "question": "For a site study on Novena I need the health and medical care plots there, biggest first.",
+   "gold": {
+    "op": "list",
+    "planning_area": "NOVENA",
+    "land_use": [
+     "HEALTH & MEDICAL CARE"
+    ],
+    "sort": "area_desc"
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "NOVENA",
+    "land_use": [
+     "HEALTH & MEDICAL CARE"
+    ],
+    "sort": "area_desc"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "NOVENA",
+    "land_use": [
+     "HEALTH & MEDICAL CARE"
+    ],
+    "sort": "area_desc"
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"NOVENA\", \"land_use\": [\"HEALTH & MEDICAL CARE\"], \"sort\": \"area_desc\"}",
+   "seconds": 9.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I11",
+   "question": "Could you give me the breakdown of land use within 800 m of Labrador Park MRT?",
+   "gold": {
+    "op": "breakdown",
+    "near": {
+     "station": "LABRADOR PARK",
+     "radius_m": 800
+    }
+   },
+   "rules": {
+    "op": "breakdown",
+    "near": {
+     "station": "LABRADOR PARK",
+     "radius_m": 800.0
+    }
+   },
+   "model": {
+    "op": "breakdown",
+    "near": {
+     "station": "LABRADOR PARK",
+     "radius_m": 800.0
+    }
+   },
+   "raw": "{\"op\": \"breakdown\", \"near\": {\"station\": \"LABRADOR PARK\", \"radius_m\": 800}}",
+   "seconds": 8.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I12",
+   "question": "kaki bukit subzone, B2 land, how many plots",
+   "gold": {
+    "op": "count",
+    "subzone": "KAKI BUKIT",
+    "land_use": [
+     "BUSINESS 2"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "subzone": "KAKI BUKIT",
+    "land_use": [
+     "BUSINESS 2"
+    ]
+   },
+   "model": {
+    "op": "count",
+    "subzone": "KAKI BUKIT",
+    "land_use": [
+     "BUSINESS 2 - WHITE"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.0
+    }
+   },
+   "raw": "{\"op\": \"count\", \"subzone\": \"KAKI BUKIT\", \"land_use\": [\"BUSINESS 2 - WHITE\"], \"gpr\": {\"cmp\": \">=\", \"value\": 2}}",
+   "seconds": 13.8,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I13",
+   "question": "Show me the five largest hotel sites in Sentosa.",
+   "gold": {
+    "op": "list",
+    "subzone": "SENTOSA",
+    "land_use": [
+     "HOTEL"
+    ],
+    "sort": "area_desc",
+    "limit": 5
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "SENTOSA",
+    "land_use": [
+     "HOTEL"
+    ],
+    "sort": "area_desc",
+    "limit": 5
+   },
+   "model": {
+    "op": "list",
+    "subzone": "SENTOSA",
+    "land_use": [
+     "HOTEL"
+    ],
+    "sort": "area_desc",
+    "limit": 5
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"SENTOSA\", \"land_use\": [\"HOTEL\"], \"sort\": \"area_desc\", \"limit\": 5}",
+   "seconds": 15.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I14",
+   "question": "How much cemetery land is there in the Western Water Catchment?",
+   "gold": {
+    "op": "total_area",
+    "planning_area": "WESTERN WATER CATCHMENT",
+    "land_use": [
+     "CEMETERY"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "planning_area": "WESTERN WATER CATCHMENT"
+   },
+   "model": {
+    "op": "total_area",
+    "planning_area": "WESTERN WATER CATCHMENT",
+    "land_use": [
+     "CEMETERY"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"planning_area\": \"WESTERN WATER CATCHMENT\", \"land_use\": [\"CEMETERY\"]}",
+   "seconds": 11.2,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I15",
+   "question": "Please change the GPR of the residential plots in Toa Payoh to 4.0.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "read-only assistant: this looks like a request to change data or run code"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "read-only"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"read-only\"}",
+   "seconds": 8.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I16",
+   "question": "What's the total area of business park land in the one-north subzone, in sqm?",
+   "gold": {
+    "op": "total_area",
+    "subzone": "ONE NORTH",
+    "land_use": [
+     "BUSINESS PARK"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "subzone": "ONE NORTH",
+    "land_use": [
+     "BUSINESS PARK"
+    ]
+   },
+   "model": {
+    "op": "total_area",
+    "subzone": "ONE NORTH",
+    "land_use": [
+     "BUSINESS PARK"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"subzone\": \"ONE NORTH\", \"land_use\": [\"BUSINESS PARK\"], \"sort\": \"area_desc\"}",
+   "seconds": 11.5,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I17",
+   "question": "yishun b1 and b2 parcels w gpr 2.5 or more",
+   "gold": {
+    "op": "list",
+    "planning_area": "YISHUN",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.5
+    }
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "YISHUN",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.5
+    }
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "YISHUN",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.5
+    }
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"YISHUN\", \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\"], \"gpr\": {\"cmp\": \">=\", \"value\": 2.5}}",
+   "seconds": 15.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I18",
+   "question": "How many educational institution plots fall within 1 km of Buangkok station?",
+   "gold": {
+    "op": "count",
+    "near": {
+     "station": "BUANGKOK",
+     "radius_m": 1000
+    },
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "near": {
+     "station": "BUANGKOK",
+     "radius_m": 1000.0
+    }
+   },
+   "model": {
+    "op": "count",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "near": {
+     "station": "BUANGKOK",
+     "radius_m": 1000.0
+    }
+   },
+   "raw": "{\"op\": \"count\", \"near\": {\"station\": \"BUANGKOK\", \"radius_m\": 1000}, \"land_use\": [\"EDUCATIONAL INSTITUTION\"]}",
+   "seconds": 10.2,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I19",
+   "question": "Which plots in Jurong East have a GPR above 4?",
+   "gold": {
+    "op": "list",
+    "planning_area": "JURONG EAST",
+    "gpr": {
+     "cmp": ">",
+     "value": 4
+    }
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "JURONG EAST",
+    "gpr": {
+     "cmp": ">",
+     "value": 4.0
+    }
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "JURONG EAST",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE",
+     "BUSINESS PARK - WHITE"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 4.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"JURONG EAST\", \"land_use\": [\"BUSINESS PARK - WHITE\", \"BUSINESS 1 - WHITE\", \"BUSINESS 2 - WHITE\"], \"gpr\": {\"cmp\": \">\", \"value\": 4}}",
+   "seconds": 14.4,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I20",
+   "question": "How many people live in Pasir Ris at the moment?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "no population data"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"no population data\"}",
+   "seconds": 6.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I21",
+   "question": "Breakdown of zoning in the Seletar Aerospace Park subzone",
+   "gold": {
+    "op": "breakdown",
+    "subzone": "SELETAR AEROSPACE PARK"
+   },
+   "rules": {
+    "op": "breakdown",
+    "subzone": "SELETAR AEROSPACE PARK"
+   },
+   "model": {
+    "op": "breakdown",
+    "subzone": "SELETAR AEROSPACE PARK"
+   },
+   "raw": "{\"op\": \"breakdown\", \"subzone\": \"SELETAR AEROSPACE PARK\"}",
+   "seconds": 7.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I22",
+   "question": "Can you list the top 8 residential plots by GPR within 700 metres of Farrer Road MRT?",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "FARRER ROAD",
+     "radius_m": 700
+    },
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "sort": "gpr_desc",
+    "limit": 8
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "near": {
+     "station": "FARRER ROAD",
+     "radius_m": 700.0
+    },
+    "limit": 8
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "not JSON"
+   },
+   "raw": "{\"op\": \"list\", \"land_use\": [\"RESIDENTIAL\"], \"gpr\": {\"cmp\": \">=\", \"value\": 2.8}, \"sort\": \"gpr_desc\", \"limit\": 8, \"reason\": \"The question asks for plots 'by GPR', implying a minimum threshold or specific value, but does not specify the exact GPR value to filter by (e.g., 'at least X'). Without a specific GPR value, I cannot list plots 'by' that metric as a filter. If interpreted as 'top 8 plots with the highest GPR', the phrasing would typically be 'top 8 plots by GPR' without 'within'. However, assuming the user implies a standard high GPR or made an error in phrasing similar to previous examples where a value was expected but omitted, I will assume the intent is to list the top 8 residential plots with the highest GPR within the specified distance, as 'by G",
+   "seconds": 41.5,
+   "rules_right": false,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I23",
+   "question": "Agriculture land in Lim Chu Kang - how many hectares altogether?",
+   "gold": {
+    "op": "total_area",
+    "planning_area": "LIM CHU KANG",
+    "land_use": [
+     "AGRICULTURE"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "planning_area": "LIM CHU KANG"
+   },
+   "model": {
+    "op": "total_area",
+    "planning_area": "LIM CHU KANG",
+    "land_use": [
+     "AGRICULTURE"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"planning_area\": \"LIM CHU KANG\", \"land_use\": [\"AGRICULTURE\"]}",
+   "seconds": 8.6,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I24",
+   "question": "Which plots in Everton Park are zoned Residential with Commercial at 1st Storey?",
+   "gold": {
+    "op": "list",
+    "subzone": "EVERTON PARK",
+    "land_use": [
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ]
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "EVERTON PARK",
+    "land_use": [
+     "COMMERCIAL",
+     "RESIDENTIAL"
+    ]
+   },
+   "model": {
+    "op": "list",
+    "subzone": "EVERTON PARK",
+    "land_use": [
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ]
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"EVERTON PARK\", \"land_use\": [\"RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY\"]}",
+   "seconds": 10.7,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I25",
+   "question": "How many school sites are there in Sengkang and Hougang combined?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "two places"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"two places\"}",
+   "seconds": 6.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I26",
+   "question": "Paya Lebar MRT, 600m radius: total commercial land area",
+   "gold": {
+    "op": "total_area",
+    "near": {
+     "station": "PAYA LEBAR",
+     "radius_m": 600
+    },
+    "land_use": [
+     "COMMERCIAL"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "near": {
+     "station": "PAYA LEBAR",
+     "radius_m": 600.0
+    }
+   },
+   "model": {
+    "op": "total_area",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "near": {
+     "station": "PAYA LEBAR",
+     "radius_m": 600.0
+    }
+   },
+   "raw": "{\"op\": \"total_area\", \"near\": {\"station\": \"PAYA LEBAR\", \"radius_m\": 600}, \"land_use\": [\"COMMERCIAL\"]}",
+   "seconds": 10.0,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I27",
+   "question": "Downtown Core white sites, highest plot ratio first",
+   "gold": {
+    "op": "list",
+    "planning_area": "DOWNTOWN CORE",
+    "land_use": [
+     "WHITE"
+    ],
+    "sort": "gpr_desc"
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "DOWNTOWN CORE",
+    "land_use": [
+     "WHITE"
+    ],
+    "sort": "gpr_desc"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "DOWNTOWN CORE",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE",
+     "BUSINESS PARK - WHITE"
+    ],
+    "sort": "gpr_desc"
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"DOWNTOWN CORE\", \"land_use\": [\"BUSINESS 1 - WHITE\", \"BUSINESS 2 - WHITE\", \"BUSINESS PARK - WHITE\"], \"sort\": \"gpr_desc\"}",
+   "seconds": 14.0,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I28",
+   "question": "Give me 20 utility plots from the Joo Koon subzone.",
+   "gold": {
+    "op": "list",
+    "subzone": "JOO KOON",
+    "land_use": [
+     "UTILITY"
+    ],
+    "limit": 20
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "JOO KOON",
+    "land_use": [
+     "UTILITY"
+    ]
+   },
+   "model": {
+    "op": "list",
+    "subzone": "JOO KOON",
+    "land_use": [
+     "UTILITY"
+    ],
+    "limit": 20
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"JOO KOON\", \"land_use\": [\"UTILITY\"], \"limit\": 20}",
+   "seconds": 9.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I29",
+   "question": "mixed use plots within 300 m of Bangkit LRT - how many?",
+   "gold": {
+    "op": "count",
+    "near": {
+     "station": "BANGKIT",
+     "radius_m": 300
+    },
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ],
+    "near": {
+     "station": "BANGKIT",
+     "radius_m": 300.0
+    }
+   },
+   "model": {
+    "op": "count",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "near": {
+     "station": "BANGKIT",
+     "radius_m": 300.0
+    }
+   },
+   "raw": "{\"op\": \"count\", \"near\": {\"station\": \"BANGKIT\", \"radius_m\": 300}, \"land_use\": [\"COMMERCIAL & RESIDENTIAL\"]}",
+   "seconds": 12.5,
+   "rules_right": true,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I30",
+   "question": "Which industrial plots in Sungei Kadut will be rezoned to residential in the next Master Plan?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "read-only assistant: this looks like a request to change data or run code"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "future data not available"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"future data not available\"}",
+   "seconds": 8.7,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I31",
+   "question": "I would be grateful for the 10 largest school sites in Choa Chu Kang.",
+   "gold": {
+    "op": "list",
+    "planning_area": "CHOA CHU KANG",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "sort": "area_desc",
+    "limit": 10
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "CHOA CHU KANG",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "sort": "area_desc",
+    "limit": 10
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "CHOA CHU KANG",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "sort": "area_desc",
+    "limit": 10
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"CHOA CHU KANG\", \"land_use\": [\"EDUCATIONAL INSTITUTION\"], \"sort\": \"area_desc\", \"limit\": 10}",
+   "seconds": 14.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I32",
+   "question": "cheng lim LRT 350m, parcels with plot ratio under 3.0",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "CHENG LIM",
+     "radius_m": 350
+    },
+    "gpr": {
+     "cmp": "<",
+     "value": 3.0
+    }
+   },
+   "rules": {
+    "op": "list",
+    "gpr": {
+     "cmp": "<",
+     "value": 3.0
+    },
+    "near": {
+     "station": "CHENG LIM",
+     "radius_m": 350.0
+    }
+   },
+   "model": {
+    "op": "list",
+    "gpr": {
+     "cmp": "<",
+     "value": 3.0
+    },
+    "near": {
+     "station": "CHENG LIM",
+     "radius_m": 350.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"CHENG LIM\", \"radius_m\": 350}, \"gpr\": {\"cmp\": \"<\", \"value\": 3.0}}",
+   "seconds": 11.0,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I33",
+   "question": "How many hectares of waterbody are there in Lower Seletar?",
+   "gold": {
+    "op": "total_area",
+    "subzone": "LOWER SELETAR",
+    "land_use": [
+     "WATERBODY"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "subzone": "LOWER SELETAR",
+    "land_use": [
+     "WATERBODY"
+    ]
+   },
+   "model": {
+    "op": "total_area",
+    "subzone": "LOWER SELETAR",
+    "land_use": [
+     "WATERBODY"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"subzone\": \"LOWER SELETAR\", \"land_use\": [\"WATERBODY\"]}",
+   "seconds": 8.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I34",
+   "question": "Number of places of worship in Geylang",
+   "gold": {
+    "op": "count",
+    "planning_area": "GEYLANG",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "GEYLANG",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ]
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "GEYLANG",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ]
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"GEYLANG\", \"land_use\": [\"PLACE OF WORSHIP\"]}",
+   "seconds": 8.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I35",
+   "question": "Commercial plots in Johor Bahru with GPR above 3",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "please name a planning area, subzone or MRT station"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"COMMERCIAL\"], \"gpr\": {\"cmp\": \">\", \"value\": 3}}",
+   "seconds": 10.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I36",
+   "question": "Business park plots near one-north MRT, largest first",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "ONE-NORTH",
+     "radius_m": 400
+    },
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "sort": "area_desc"
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "near": {
+     "station": "ONE-NORTH",
+     "radius_m": 400.0
+    },
+    "sort": "area_desc"
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "near": {
+     "station": "ONE-NORTH",
+     "radius_m": 400.0
+    },
+    "sort": "area_desc"
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"ONE-NORTH\", \"radius_m\": 400}, \"land_use\": [\"BUSINESS PARK\"], \"sort\": \"area_desc\"}",
+   "seconds": 10.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I37",
+   "question": "Could I have the land use breakdown for the Sembawang planning area, please?",
+   "gold": {
+    "op": "breakdown",
+    "planning_area": "SEMBAWANG"
+   },
+   "rules": {
+    "op": "breakdown",
+    "planning_area": "SEMBAWANG"
+   },
+   "model": {
+    "op": "breakdown",
+    "planning_area": "SEMBAWANG"
+   },
+   "raw": "{\"op\": \"breakdown\", \"planning_area\": \"SEMBAWANG\"}",
+   "seconds": 6.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I38",
+   "question": "Housing plots in the Holland Road subzone, highest GPR first",
+   "gold": {
+    "op": "list",
+    "subzone": "HOLLAND ROAD",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "sort": "gpr_desc"
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "HOLLAND ROAD",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "sort": "gpr_desc"
+   },
+   "model": {
+    "op": "list",
+    "subzone": "HOLLAND ROAD",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "sort": "gpr_desc"
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"HOLLAND ROAD\", \"land_use\": [\"RESIDENTIAL\"], \"sort\": \"gpr_desc\"}",
+   "seconds": 14.0,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I39",
+   "question": "What was the average psf price of condo sites sold in Serangoon last year?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "prices are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"prices are not supported\"}",
+   "seconds": 7.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I40",
+   "question": "Count of mixed use plots in Bukit Merah with plot ratio over 3.5",
+   "gold": {
+    "op": "count",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 3.5
+    }
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 3.5
+    }
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 3.5
+    }
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"BUKIT MERAH\", \"land_use\": [\"COMMERCIAL & RESIDENTIAL\"], \"gpr\": {\"cmp\": \">\", \"value\": 3.5}}",
+   "seconds": 12.2,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I41",
+   "question": "Within 2km of Punggol Coast MRT, how many hectares are zoned park?",
+   "gold": {
+    "op": "total_area",
+    "near": {
+     "station": "PUNGGOL COAST",
+     "radius_m": 2000
+    },
+    "land_use": [
+     "PARK"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "land_use": [
+     "PARK"
+    ],
+    "near": {
+     "station": "PUNGGOL COAST",
+     "radius_m": 2000.0
+    }
+   },
+   "model": {
+    "op": "total_area",
+    "land_use": [
+     "PARK"
+    ],
+    "near": {
+     "station": "PUNGGOL COAST",
+     "radius_m": 2000.0
+    }
+   },
+   "raw": "{\"op\": \"total_area\", \"near\": {\"station\": \"PUNGGOL COAST\", \"radius_m\": 2000}, \"land_use\": [\"PARK\"]}",
+   "seconds": 9.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I42",
+   "question": "Plots in the Siglap subzone where the GPR is exactly 1.4",
+   "gold": {
+    "op": "list",
+    "subzone": "SIGLAP",
+    "gpr": {
+     "cmp": "=",
+     "value": 1.4
+    }
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "SIGLAP",
+    "gpr": {
+     "cmp": "=",
+     "value": 1.4
+    }
+   },
+   "model": {
+    "op": "list",
+    "subzone": "SIGLAP",
+    "gpr": {
+     "cmp": "=",
+     "value": 1.4
+    }
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"SIGLAP\", \"gpr\": {\"cmp\": \"=\", \"value\": 1.4}}",
+   "seconds": 8.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I43",
+   "question": "List every plot in Bukit Batok that is not residential.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "negated conditions are not supported"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "BUKIT BATOK",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2",
+     "BUSINESS PARK",
+     "CIVIC & COMMUNITY INSTITUTION",
+     "COMMERCIAL",
+     "COMMERCIAL & RESIDENTIAL",
+     "EDUCATIONAL INSTITUTION",
+     "HEALTH & MEDICAL CARE",
+     "HOTEL",
+     "OPEN SPACE",
+     "PARK",
+     "PLACE OF WORSHIP",
+     "RESERVE SITE",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY",
+     "ROAD",
+     "SPORTS & RECREATION",
+     "TRANSPORT FACILITIES",
+     "UTILITY",
+     "WATERBODY",
+     "WHITE"
+    ]
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"BUKIT BATOK\", \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\", \"BUSINESS PARK\", \"WHITE\", \"COMMERCIAL\", \"RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY\", \"COMMERCIAL & RESIDENTIAL\", \"HOTEL\", \"PARK\", \"OPEN SPACE\", \"EDUCATIONAL INSTITUTION\", \"PLACE OF WORSHIP\", \"CIVIC & COMMUNITY INSTITUTION\", \"HEALTH & MEDICAL CARE\", \"UTILITY\", \"RESERVE SITE\", \"ROAD\", \"WATERBODY\", \"SPORTS & RECREATION\", \"TRANSPORT FACILITIES\"]}",
+   "seconds": 35.1,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I44",
+   "question": "Expo MRT, 1.5 km radius, land use breakdown",
+   "gold": {
+    "op": "breakdown",
+    "near": {
+     "station": "EXPO",
+     "radius_m": 1500
+    }
+   },
+   "rules": {
+    "op": "breakdown",
+    "near": {
+     "station": "EXPO",
+     "radius_m": 1500.0
+    }
+   },
+   "model": {
+    "op": "breakdown",
+    "near": {
+     "station": "EXPO",
+     "radius_m": 1500.0
+    }
+   },
+   "raw": "{\"op\": \"breakdown\", \"near\": {\"station\": \"EXPO\", \"radius_m\": 1500}}",
+   "seconds": 8.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I45",
+   "question": "How many business white plots does Kallang have?",
+   "gold": {
+    "op": "count",
+    "planning_area": "KALLANG",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE",
+     "BUSINESS PARK - WHITE"
+    ]
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "KALLANG",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE",
+     "BUSINESS PARK - WHITE"
+    ]
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "KALLANG",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE"
+    ]
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"KALLANG\", \"land_use\": [\"BUSINESS 1 - WHITE\", \"BUSINESS 2 - WHITE\"]}",
+   "seconds": 12.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "I46",
+   "question": "how much green land is there in Fernvale? hectares is fine",
+   "gold": {
+    "op": "total_area",
+    "subzone": "FERNVALE",
+    "land_use": [
+     "PARK",
+     "OPEN SPACE"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "subzone": "FERNVALE",
+    "land_use": [
+     "OPEN SPACE",
+     "PARK"
+    ]
+   },
+   "model": {
+    "op": "total_area",
+    "subzone": "FERNVALE",
+    "land_use": [
+     "PARK"
+    ]
+   },
+   "raw": "{\"op\": \"total_area\", \"subzone\": \"FERNVALE\", \"land_use\": [\"PARK\"]}",
+   "seconds": 11.3,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I47",
+   "question": "Show sports and recreation plots within 1000 m of Stadium MRT",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "STADIUM",
+     "radius_m": 1000
+    },
+    "land_use": [
+     "SPORTS & RECREATION"
+    ]
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "SPORTS & RECREATION"
+    ],
+    "near": {
+     "station": "STADIUM",
+     "radius_m": 1000.0
+    }
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "SPORTS & RECREATION"
+    ],
+    "near": {
+     "station": "STADIUM",
+     "radius_m": 1000.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"STADIUM\", \"radius_m\": 1000}, \"land_use\": [\"SPORTS & RECREATION\"]}",
+   "seconds": 11.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I48",
+   "question": "I'm looking for plots in Tampines with a GPR between 2.1 and 2.8.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "GPR condition not understood: give one threshold, e.g. 'GPR above 3'"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "TAMPINES",
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.1
+    },
+    "sort": "area_desc"
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"TAMPINES\", \"gpr\": {\"cmp\": \">=\", \"value\": 2.1}, \"sort\": \"area_desc\"}",
+   "seconds": 11.9,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "I49",
+   "question": "In Jurong West Central, which plots zoned Commercial & Residential have a GPR below 3.5?",
+   "gold": {
+    "op": "list",
+    "subzone": "JURONG WEST CENTRAL",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 3.5
+    }
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "JURONG WEST CENTRAL",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 3.5
+    }
+   },
+   "model": {
+    "op": "list",
+    "subzone": "JURONG WEST CENTRAL",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 3.5
+    }
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"JURONG WEST CENTRAL\", \"land_use\": [\"COMMERCIAL & RESIDENTIAL\"], \"gpr\": {\"cmp\": \"<\", \"value\": 3.5}}",
+   "seconds": 13.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "I50",
+   "question": "Which reserve sites are there within 500 metres of Lorong Chuan station?",
+   "gold": {
+    "op": "list",
+    "near": {
+     "station": "LORONG CHUAN",
+     "radius_m": 500
+    },
+    "land_use": [
+     "RESERVE SITE"
+    ]
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "RESERVE SITE"
+    ],
+    "near": {
+     "station": "LORONG CHUAN",
+     "radius_m": 500.0
+    }
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "RESERVE SITE"
+    ],
+    "near": {
+     "station": "LORONG CHUAN",
+     "radius_m": 500.0
+    }
+   },
+   "raw": "{\"op\": \"list\", \"near\": {\"station\": \"LORONG CHUAN\", \"radius_m\": 500}, \"land_use\": [\"RESERVE SITE\"]}",
+   "seconds": 11.3,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W01",
+   "question": "how many places of worship are there on the whole island?",
+   "gold": {
+    "op": "count",
+    "island": true,
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ]
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "please name a planning area, subzone or MRT station"
+   },
+   "model": {
+    "op": "count",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ],
+    "island": true
+   },
+   "raw": "{\"op\": \"count\", \"island\": true, \"land_use\": [\"PLACE OF WORSHIP\"]}",
+   "seconds": 7.5,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W02",
+   "question": "jurong east subzones ranked by no. of B1 plots with gpr below 2.5",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "count",
+    "planning_area": "JURONG EAST",
+    "land_use": [
+     "BUSINESS 1"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 2.5
+    }
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "JURONG EAST",
+    "land_use": [
+     "BUSINESS 1"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 2.5
+    }
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "JURONG EAST",
+    "land_use": [
+     "BUSINESS 1"
+    ],
+    "gpr": {
+     "cmp": "<",
+     "value": 2.5
+    },
+    "by": "subzone",
+    "measure": "count"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"planning_area\": \"JURONG EAST\", \"land_use\": [\"BUSINESS 1\"], \"gpr\": {\"cmp\": \"<\", \"value\": 2.5}}",
+   "seconds": 13.3,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W03",
+   "question": "Which ten planning areas have the most white sites?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "count",
+    "island": true,
+    "land_use": [
+     "WHITE"
+    ],
+    "limit": 10
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "please name a planning area, subzone or MRT station"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS 1 - WHITE",
+     "BUSINESS 2 - WHITE",
+     "BUSINESS PARK - WHITE"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "count",
+    "limit": 10
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"count\", \"island\": true, \"land_use\": [\"BUSINESS 1 - WHITE\", \"BUSINESS 2 - WHITE\", \"BUSINESS PARK - WHITE\"], \"limit\": 10}",
+   "seconds": 16.3,
+   "rules_right": false,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W04",
+   "question": "How much green space in Singapore lies within 1.2 km of an MRT station?",
+   "gold": {
+    "op": "total_area",
+    "island": true,
+    "land_use": [
+     "PARK",
+     "OPEN SPACE"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 1200
+    }
+   },
+   "rules": {
+    "op": "total_area",
+    "land_use": [
+     "OPEN SPACE",
+     "PARK"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 1200.0
+    },
+    "island": true
+   },
+   "model": {
+    "op": "total_area",
+    "land_use": [
+     "PARK"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 1200.0
+    },
+    "island": true
+   },
+   "raw": "{\"op\": \"total_area\", \"island\": true, \"access\": {\"cmp\": \"within\", \"distance_m\": 1200}, \"land_use\": [\"PARK\"]}",
+   "seconds": 11.8,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W05",
+   "question": "List every hotel site in Singapore.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"HOTEL\"]}",
+   "seconds": 7.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W06",
+   "question": "What is the average size of a Business 1 parcel in Singapore?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "shares and averages are not supported: ask for a breakdown or a total"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "averages are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"averages are not supported\"}",
+   "seconds": 6.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W07",
+   "question": "For a briefing note, could you give me the land use breakdown for all of Singapore?",
+   "gold": {
+    "op": "breakdown",
+    "island": true
+   },
+   "rules": {
+    "op": "breakdown",
+    "island": true
+   },
+   "model": {
+    "op": "breakdown",
+    "island": true
+   },
+   "raw": "{\"op\": \"breakdown\", \"island\": true}",
+   "seconds": 6.3,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W08",
+   "question": "We are reviewing religious sites in the Bukit Merah planning area. Which 3 of its subzones have the most places of worship?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "count",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ],
+    "limit": 3
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ]
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "BUKIT MERAH",
+    "land_use": [
+     "PLACE OF WORSHIP"
+    ],
+    "by": "subzone",
+    "measure": "count",
+    "limit": 3
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"planning_area\": \"BUKIT MERAH\", \"land_use\": [\"PLACE OF WORSHIP\"], \"limit\": 3}",
+   "seconds": 13.7,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W09",
+   "question": "What is the largest park in Singapore?",
+   "gold": {
+    "op": "list",
+    "island": true,
+    "land_use": [
+     "PARK"
+    ],
+    "sort": "area_desc",
+    "limit": 1
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "PARK"
+    ],
+    "island": true,
+    "sort": "area_desc",
+    "limit": 1
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "PARK"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"area\", \"island\": true, \"land_use\": [\"PARK\"], \"sort\": \"area_desc\"}",
+   "seconds": 11.9,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W10",
+   "question": "Show me residential parcels in Sengkang that are far from an MRT station.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "please give a distance, e.g. 'more than 800 m from an MRT station'"
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "SENGKANG",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "sort": "gpr_desc"
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"SENGKANG\", \"land_use\": [\"RESIDENTIAL\"], \"sort\": \"gpr_desc\"}",
+   "seconds": 10.1,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W11",
+   "question": "How many civic and community institution parcels in Toa Payoh are near an MRT station?",
+   "gold": {
+    "op": "count",
+    "planning_area": "TOA PAYOH",
+    "land_use": [
+     "CIVIC & COMMUNITY INSTITUTION"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 400
+    }
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "TOA PAYOH",
+    "land_use": [
+     "CIVIC & COMMUNITY INSTITUTION"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 400.0
+    }
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "TOA PAYOH",
+    "land_use": [
+     "CIVIC & COMMUNITY INSTITUTION"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 0.4
+    }
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"TOA PAYOH\", \"land_use\": [\"CIVIC & COMMUNITY INSTITUTION\"], \"gpr\": {\"cmp\": \">=\", \"value\": 0.4}}",
+   "seconds": 12.3,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W12",
+   "question": "which planning area has the least open space",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "only 'most', 'largest' and 'highest GPR' are supported"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "least is not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"least is not supported\"}",
+   "seconds": 6.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W13",
+   "question": "how many flats are there in punggol within 400 m of an lrt station",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "the number and place of homes are not in the Master Plan data: ask for residential land or parcels"
+   },
+   "model": {
+    "op": "count",
+    "planning_area": "PUNGGOL",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 400.0
+    }
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"PUNGGOL\", \"access\": {\"cmp\": \"within\", \"distance_m\": 400}, \"land_use\": [\"RESIDENTIAL\"]}",
+   "seconds": 10.3,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W14",
+   "question": "How many industrial parcels in Singapore are more than 8 km from the nearest MRT station?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "distance_m must be 100..5000"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: gpr value out of range 0..30"
+   },
+   "raw": "{\"op\": \"count\", \"island\": true, \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\"], \"gpr\": {\"cmp\": \">=\", \"value\": 8000}}",
+   "seconds": 13.3,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W15",
+   "question": "Green space per resident in Bishan, please",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "averages are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"averages are not supported\"}",
+   "seconds": 6.7,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W16",
+   "question": "10 highest GPR commercial sites islandwide",
+   "gold": {
+    "op": "list",
+    "island": true,
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "sort": "gpr_desc",
+    "limit": 10
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "island": true,
+    "sort": "gpr_desc",
+    "limit": 10
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "island": true,
+    "sort": "gpr_desc",
+    "limit": 10
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"COMMERCIAL\"], \"sort\": \"gpr_desc\", \"limit\": 10}",
+   "seconds": 11.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W17",
+   "question": "Which planning area has the highest percentage of its land zoned as park?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "shares and averages are not supported: ask for a breakdown or a total"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "percentages are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"percentages are not supported\"}",
+   "seconds": 7.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W18",
+   "question": "Top 5 planning areas by plot ratio",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "rank",
+    "island": true,
+    "by": "planning_area",
+    "measure": "count",
+    "limit": 5
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: a planning area, subzone or MRT station is required"
+   },
+   "raw": "{\"op\": \"list\", \"sort\": \"gpr_desc\", \"limit\": 5}",
+   "seconds": 8.6,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W19",
+   "question": "top 10 subzones islandwide, business park land area",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "limit": 10
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "island": true,
+    "by": "subzone",
+    "measure": "area",
+    "limit": 10
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS PARK"
+    ],
+    "island": true,
+    "by": "subzone",
+    "measure": "area",
+    "limit": 10
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"area\", \"island\": true, \"land_use\": [\"BUSINESS PARK\"], \"limit\": 10}",
+   "seconds": 13.4,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W20",
+   "question": "Compare the total commercial land in Jurong East and Tampines.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "two places"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"two places\"}",
+   "seconds": 6.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W21",
+   "question": "How much Business 1 land with a GPR of exactly 2.5 is there in the Kaki Bukit subzone within 700 m of an MRT station?",
+   "gold": {
+    "op": "total_area",
+    "subzone": "KAKI BUKIT",
+    "land_use": [
+     "BUSINESS 1"
+    ],
+    "gpr": {
+     "cmp": "=",
+     "value": 2.5
+    },
+    "access": {
+     "cmp": "within",
+     "distance_m": 700
+    }
+   },
+   "rules": {
+    "op": "total_area",
+    "subzone": "KAKI BUKIT",
+    "land_use": [
+     "BUSINESS 1"
+    ],
+    "gpr": {
+     "cmp": "=",
+     "value": 2.5
+    },
+    "access": {
+     "cmp": "within",
+     "distance_m": 700.0
+    }
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: limit only for list and rank"
+   },
+   "raw": "{\"op\": \"total_area\", \"subzone\": \"KAKI BUKIT\", \"land_use\": [\"BUSINESS 1\"], \"gpr\": {\"cmp\": \"=\", \"value\": 2.5}, \"limit\": 1, \"reason\": \"exact match required for GPR\"}",
+   "seconds": 17.7,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W22",
+   "question": "Which planning area has the most schools within 500 m of an MRT or LRT station?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "count",
+    "island": true,
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 500
+    }
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 500.0
+    },
+    "island": true,
+    "by": "planning_area",
+    "measure": "count"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: gpr value out of range 0..30"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"count\", \"island\": true, \"land_use\": [\"EDUCATIONAL INSTITUTION\"], \"gpr\": {\"cmp\": \"<=\", \"value\": 500}, \"sort\": \"area_desc\"}",
+   "seconds": 17.7,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W23",
+   "question": "What is the total area of reserve sites in Singapore?",
+   "gold": {
+    "op": "total_area",
+    "island": true,
+    "land_use": [
+     "RESERVE SITE"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "land_use": [
+     "RESERVE SITE"
+    ],
+    "island": true
+   },
+   "model": {
+    "op": "total_area",
+    "land_use": [
+     "RESERVE SITE"
+    ],
+    "island": true
+   },
+   "raw": "{\"op\": \"total_area\", \"island\": true, \"land_use\": [\"RESERVE SITE\"]}",
+   "seconds": 7.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W24",
+   "question": "List the open space plots in the Bedok North subzone that are within 250 metres of any MRT station.",
+   "gold": {
+    "op": "list",
+    "subzone": "BEDOK NORTH",
+    "land_use": [
+     "OPEN SPACE"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 250
+    }
+   },
+   "rules": {
+    "op": "list",
+    "subzone": "BEDOK NORTH",
+    "land_use": [
+     "OPEN SPACE"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 250.0
+    }
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: gpr value out of range 0..30"
+   },
+   "raw": "{\"op\": \"list\", \"subzone\": \"BEDOK NORTH\", \"land_use\": [\"OPEN SPACE\"], \"gpr\": {\"cmp\": \"<=\", \"value\": 250}}",
+   "seconds": 13.1,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W25",
+   "question": "Which planning area has the most sports and recreation land?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "SPORTS & RECREATION"
+    ]
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "SPORTS & RECREATION"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "SPORTS & RECREATION"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"area\", \"island\": true, \"land_use\": [\"SPORTS & RECREATION\"]}",
+   "seconds": 13.0,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W26",
+   "question": "planning areas ranked by amount of B2 land more than 1 km from an MRT station",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "BUSINESS 2"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1000
+    }
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "please name a planning area, subzone or MRT station"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS 2 - WHITE"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 1.0
+    },
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"area\", \"land_use\": [\"BUSINESS 2 - WHITE\"], \"gpr\": {\"cmp\": \">=\", \"value\": 1.0}, \"sort\": \"area_desc\"}",
+   "seconds": 19.3,
+   "rules_right": false,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W27",
+   "question": "What is the price of commercial land within 400 m of an MRT station in Orchard?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "prices are not supported"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"prices are not supported\"}",
+   "seconds": 8.1,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W28",
+   "question": "Please show me the 6 planning areas with the most commercial land near an MRT station.",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 400
+    },
+    "limit": 6
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 400.0
+    },
+    "island": true,
+    "by": "planning_area",
+    "measure": "area",
+    "limit": 6
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "COMMERCIAL"
+    ],
+    "island": true,
+    "sort": "area_desc",
+    "limit": 6
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"COMMERCIAL\"], \"sort\": \"area_desc\", \"limit\": 6}",
+   "seconds": 13.0,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W29",
+   "question": "Among the subzones of Queenstown, which one has the most parks?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "count",
+    "planning_area": "QUEENSTOWN",
+    "land_use": [
+     "PARK"
+    ]
+   },
+   "rules": {
+    "op": "list",
+    "planning_area": "QUEENSTOWN",
+    "land_use": [
+     "PARK"
+    ]
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "QUEENSTOWN",
+    "land_use": [
+     "PARK"
+    ],
+    "by": "subzone",
+    "measure": "count"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"planning_area\": \"QUEENSTOWN\", \"land_use\": [\"PARK\"]}",
+   "seconds": 14.5,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W30",
+   "question": "total land for transport facilities, whole of singapore",
+   "gold": {
+    "op": "total_area",
+    "island": true,
+    "land_use": [
+     "TRANSPORT FACILITIES"
+    ]
+   },
+   "rules": {
+    "op": "total_area",
+    "land_use": [
+     "TRANSPORT FACILITIES"
+    ],
+    "island": true
+   },
+   "model": {
+    "op": "total_area",
+    "land_use": [
+     "TRANSPORT FACILITIES"
+    ],
+    "island": true
+   },
+   "raw": "{\"op\": \"total_area\", \"island\": true, \"land_use\": [\"TRANSPORT FACILITIES\"]}",
+   "seconds": 10.5,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W31",
+   "question": "List the 20 largest Business 2 parcels in Singapore.",
+   "gold": {
+    "op": "list",
+    "island": true,
+    "land_use": [
+     "BUSINESS 2"
+    ],
+    "sort": "area_desc",
+    "limit": 20
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "BUSINESS 2"
+    ],
+    "island": true,
+    "sort": "area_desc",
+    "limit": 20
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "BUSINESS 2"
+    ],
+    "island": true,
+    "sort": "area_desc",
+    "limit": 20
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"BUSINESS 2\"], \"sort\": \"area_desc\", \"limit\": 20}",
+   "seconds": 11.7,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W32",
+   "question": "Which subzone of Hougang has the most residential plots within 300 m of an MRT or LRT station?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "count",
+    "planning_area": "HOUGANG",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 300
+    }
+   },
+   "rules": {
+    "op": "rank",
+    "planning_area": "HOUGANG",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 300.0
+    },
+    "by": "subzone",
+    "measure": "count"
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "HOUGANG",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "within",
+     "distance_m": 300.0
+    },
+    "by": "subzone",
+    "measure": "count"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"planning_area\": \"HOUGANG\", \"access\": {\"cmp\": \"within\", \"distance_m\": 300}, \"land_use\": [\"RESIDENTIAL\"]}",
+   "seconds": 15.7,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W33",
+   "question": "Top 5 planning areas by number of hotel sites",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "count",
+    "island": true,
+    "land_use": [
+     "HOTEL"
+    ],
+    "limit": 5
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "HOTEL"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "count",
+    "limit": 5
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "HOTEL"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "count",
+    "limit": 5
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"count\", \"island\": true, \"land_use\": [\"HOTEL\"], \"limit\": 5}",
+   "seconds": 11.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W34",
+   "question": "Could you please rank the planning areas of Singapore by how much land is zoned for industrial use?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ]
+   },
+   "rules": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "BUSINESS 1",
+     "BUSINESS 2"
+    ],
+    "island": true,
+    "by": "planning_area",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"area\", \"island\": true, \"land_use\": [\"BUSINESS 1\", \"BUSINESS 2\"]}",
+   "seconds": 12.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W35",
+   "question": "Across the whole island, which five subzones have the most parcels zoned Health & Medical Care?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "count",
+    "island": true,
+    "land_use": [
+     "HEALTH & MEDICAL CARE"
+    ],
+    "limit": 5
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "HEALTH & MEDICAL CARE"
+    ],
+    "island": true,
+    "by": "subzone",
+    "measure": "count",
+    "limit": 5
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"island\": true, \"land_use\": [\"HEALTH & MEDICAL CARE\"], \"limit\": 5}",
+   "seconds": 13.9,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W36",
+   "question": "How many residential parcels in Punggol are more than 600 m from an MRT or LRT station?",
+   "gold": {
+    "op": "count",
+    "planning_area": "PUNGGOL",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 600
+    }
+   },
+   "rules": {
+    "op": "count",
+    "planning_area": "PUNGGOL",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 600.0
+    }
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: gpr value out of range 0..30"
+   },
+   "raw": "{\"op\": \"count\", \"planning_area\": \"PUNGGOL\", \"land_use\": [\"RESIDENTIAL\"], \"gpr\": {\"cmp\": \">=\", \"value\": 600}}",
+   "seconds": 12.6,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W37",
+   "question": "Of all the subzones in Singapore, which has the most residential land lying more than 800 metres from the nearest MRT station?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "area",
+    "island": true,
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 800
+    }
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "model": {
+    "op": "rank",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 800.0
+    },
+    "island": true,
+    "by": "subzone",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"area\", \"island\": true, \"access\": {\"cmp\": \"beyond\", \"distance_m\": 800}, \"land_use\": [\"RESIDENTIAL\"]}",
+   "seconds": 14.8,
+   "rules_right": false,
+   "model_right": true,
+   "agree": false
+  },
+  {
+   "id": "W38",
+   "question": "Woodlands: top 4 subzones by area of residential land with GPR of at least 2.8",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "area",
+    "planning_area": "WOODLANDS",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.8
+    },
+    "limit": 4
+   },
+   "rules": {
+    "op": "rank",
+    "planning_area": "WOODLANDS",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.8
+    },
+    "by": "subzone",
+    "measure": "area",
+    "limit": 4
+   },
+   "model": {
+    "op": "list",
+    "planning_area": "WOODLANDS",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": ">=",
+     "value": 2.8
+    },
+    "sort": "area_desc",
+    "limit": 4
+   },
+   "raw": "{\"op\": \"list\", \"planning_area\": \"WOODLANDS\", \"land_use\": [\"RESIDENTIAL\"], \"gpr\": {\"cmp\": \">=\", \"value\": 2.8}, \"sort\": \"area_desc\", \"limit\": 4}",
+   "seconds": 15.0,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W39",
+   "question": "Which subzone in Tampines has the most housing land?",
+   "gold": {
+    "op": "rank",
+    "by": "subzone",
+    "measure": "area",
+    "planning_area": "TAMPINES",
+    "land_use": [
+     "RESIDENTIAL"
+    ]
+   },
+   "rules": {
+    "op": "rank",
+    "planning_area": "TAMPINES",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "by": "subzone",
+    "measure": "area"
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "TAMPINES",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "by": "subzone",
+    "measure": "area"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"area\", \"planning_area\": \"TAMPINES\", \"land_use\": [\"RESIDENTIAL\"]}",
+   "seconds": 12.6,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W40",
+   "question": "Which planning area has the largest number of land parcels, whatever the zoning?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "count",
+    "island": true
+   },
+   "rules": {
+    "op": "rank",
+    "island": true,
+    "by": "planning_area",
+    "measure": "count"
+   },
+   "model": {
+    "op": "rank",
+    "island": true,
+    "by": "planning_area",
+    "measure": "count"
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"planning_area\", \"measure\": \"count\", \"island\": true}",
+   "seconds": 11.5,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W41",
+   "question": "Please change all the reserve sites in Tengah to residential.",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "read-only assistant: this looks like a request to change data or run code"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "read-only"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"read-only\"}",
+   "seconds": 7.8,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W42",
+   "question": "land use breakdown, all singapore, within 0.5 km of the nearest mrt/lrt station",
+   "gold": {
+    "op": "breakdown",
+    "island": true,
+    "access": {
+     "cmp": "within",
+     "distance_m": 500
+    }
+   },
+   "rules": {
+    "op": "breakdown",
+    "access": {
+     "cmp": "within",
+     "distance_m": 500.0
+    },
+    "island": true
+   },
+   "model": {
+    "op": "breakdown",
+    "access": {
+     "cmp": "within",
+     "distance_m": 500.0
+    },
+    "island": true
+   },
+   "raw": "{\"op\": \"breakdown\", \"island\": true, \"access\": {\"cmp\": \"within\", \"distance_m\": 500}}",
+   "seconds": 12.7,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W43",
+   "question": "Mandai - land use breakdown of parcels over 1 km from the nearest MRT or LRT station",
+   "gold": {
+    "op": "breakdown",
+    "planning_area": "MANDAI",
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1000
+    }
+   },
+   "rules": {
+    "op": "breakdown",
+    "planning_area": "MANDAI",
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1000.0
+    }
+   },
+   "model": {
+    "op": "breakdown",
+    "planning_area": "MANDAI",
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1000.0
+    }
+   },
+   "raw": "{\"op\": \"breakdown\", \"planning_area\": \"MANDAI\", \"access\": {\"cmp\": \"beyond\", \"distance_m\": 1000}}",
+   "seconds": 13.3,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W44",
+   "question": "How many schools in Singapore are farther than 1.5 km from the nearest MRT or LRT station?",
+   "gold": {
+    "op": "count",
+    "island": true,
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1500
+    }
+   },
+   "rules": {
+    "op": "count",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 1500.0
+    },
+    "island": true
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: gpr value out of range 0..30"
+   },
+   "raw": "{\"op\": \"count\", \"island\": true, \"land_use\": [\"EDUCATIONAL INSTITUTION\"], \"gpr\": {\"cmp\": \">=\", \"value\": 1500}}",
+   "seconds": 16.5,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W45",
+   "question": "Which planning area has the most residents?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "no population data"
+   },
+   "raw": "{\"op\": \"refuse\", \"reason\": \"no population data\"}",
+   "seconds": 8.9,
+   "rules_right": true,
+   "model_right": true,
+   "agree": true
+  },
+  {
+   "id": "W46",
+   "question": "By land area, which 8 planning areas have the most land with a GPR above 3?",
+   "gold": {
+    "op": "rank",
+    "by": "planning_area",
+    "measure": "area",
+    "island": true,
+    "gpr": {
+     "cmp": ">",
+     "value": 3
+    },
+    "limit": 8
+   },
+   "rules": {
+    "op": "rank",
+    "gpr": {
+     "cmp": ">",
+     "value": 3.0
+    },
+    "island": true,
+    "by": "planning_area",
+    "measure": "area",
+    "limit": 8
+   },
+   "model": {
+    "op": "refuse",
+    "reason": "invalid: a planning area, subzone or MRT station is required"
+   },
+   "raw": "{\"op\": \"list\", \"by\": \"planning_area\", \"measure\": \"area\", \"gpr\": {\"cmp\": \">\", \"value\": 3}, \"sort\": \"area_desc\", \"limit\": 8, \"reason\": \"none\"}",
+   "seconds": 18.8,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W47",
+   "question": "Which 5 subzones in Yishun have the fewest schools?",
+   "gold": {
+    "op": "refuse"
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "only 'most', 'largest' and 'highest GPR' are supported"
+   },
+   "model": {
+    "op": "rank",
+    "planning_area": "YISHUN",
+    "land_use": [
+     "EDUCATIONAL INSTITUTION"
+    ],
+    "by": "subzone",
+    "measure": "count",
+    "limit": 5
+   },
+   "raw": "{\"op\": \"rank\", \"by\": \"subzone\", \"measure\": \"count\", \"planning_area\": \"YISHUN\", \"land_use\": [\"EDUCATIONAL INSTITUTION\"], \"sort\": \"area_desc\", \"limit\": 5}",
+   "seconds": 18.5,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W48",
+   "question": "What are the 12 largest residential sites in Singapore that are more than 2 km away from any MRT station?",
+   "gold": {
+    "op": "list",
+    "island": true,
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 2000
+    },
+    "sort": "area_desc",
+    "limit": 12
+   },
+   "rules": {
+    "op": "list",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "access": {
+     "cmp": "beyond",
+     "distance_m": 2000.0
+    },
+    "island": true,
+    "sort": "area_desc",
+    "limit": 12
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "RESIDENTIAL"
+    ],
+    "island": true,
+    "sort": "area_desc",
+    "limit": 12
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"RESIDENTIAL\"], \"sort\": \"area_desc\", \"limit\": 12, \"reason\": \"access beyond 2km not supported\"}",
+   "seconds": 17.2,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W49",
+   "question": "How many mixed use parcels across Singapore have a GPR over 4?",
+   "gold": {
+    "op": "count",
+    "island": true,
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 4
+    }
+   },
+   "rules": {
+    "op": "count",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL",
+     "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 4.0
+    },
+    "island": true
+   },
+   "model": {
+    "op": "count",
+    "land_use": [
+     "COMMERCIAL & RESIDENTIAL"
+    ],
+    "gpr": {
+     "cmp": ">",
+     "value": 4.0
+    },
+    "island": true
+   },
+   "raw": "{\"op\": \"count\", \"island\": true, \"land_use\": [\"COMMERCIAL & RESIDENTIAL\"], \"gpr\": {\"cmp\": \">\", \"value\": 4}}",
+   "seconds": 15.1,
+   "rules_right": true,
+   "model_right": false,
+   "agree": false
+  },
+  {
+   "id": "W50",
+   "question": "Show me any 15 hotel plots in Singapore with a GPR of 5 or less.",
+   "gold": {
+    "op": "list",
+    "island": true,
+    "land_use": [
+     "HOTEL"
+    ],
+    "gpr": {
+     "cmp": "<=",
+     "value": 5
+    },
+    "limit": 15
+   },
+   "rules": {
+    "op": "refuse",
+    "reason": "a list for the whole island needs a number of parcels, e.g. the 20 largest"
+   },
+   "model": {
+    "op": "list",
+    "land_use": [
+     "HOTEL"
+    ],
+    "gpr": {
+     "cmp": "<=",
+     "value": 5.0
+    },
+    "island": true,
+    "sort": "area_desc",
+    "limit": 15
+   },
+   "raw": "{\"op\": \"list\", \"island\": true, \"land_use\": [\"HOTEL\"], \"gpr\": {\"cmp\": \"<=\", \"value\": 5}, \"sort\": \"area_desc\", \"limit\": 15}",
+   "seconds": 16.7,
+   "rules_right": false,
+   "model_right": false,
+   "agree": false
+  }
+ ]
+}

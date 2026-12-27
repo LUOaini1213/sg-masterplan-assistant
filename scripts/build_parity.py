@@ -21,14 +21,18 @@ from sgmp.render import summary_line  # noqa: E402
 
 START = ["show", "list", "how many", "total area of", "how much", "what is the land use mix", "top 5", "10 largest", "which",
          "breakdown of", "count", "highest gpr", "please find the", "the 3 biggest", "number of", "", "average", "what share of", "delete"]
-WHERE = ["in {}", "within {}", "in {} subzone", "within {d} of {} MRT", "near {} station", "around the MRT at {}", "{d} from {}",
+WHERE = ["in {}", "within {}", "in {} subzone", "within {d} of {} MRT", "near {} station", "around the MRT at {}", "{d} from {}", "more than {d} from {} MRT",
+         "near {}", "within 1,200 m of {} MRT", "{d} away from {} station", "in AMK", "in {} in 2019", "at 238 {} road",
          "in the {} planning area", "in {} and {}", "near {} LRT", "at {}"]
 ISLAND = ["in Singapore", "island-wide", "across the whole island", "in the country", ""]
 RANK = ["which planning area has the most {l}", "top 5 planning areas for {l} land", "rank subzones in {} by {l} sites", "which subzones in {} have {l}",
-        "which three subzones have the most {l} plots", "planning areas ranked by {l} area", "compare towns by number of {l} parcels"]
+        "which three subzones have the most {l} plots", "planning areas ranked by {l} area", "compare towns by number of {l} parcels", "{l} land by subzone in {}",
+        "which planning area is the largest", "which planning area has the largest {l}", "which town has no {l} land", "places with more {l} than {}"]
 END = ["", "", "", "with GPR above {g}", "with plot ratio of at least {g}", "GPR {g} or more", "gpr under {g}", "in ha", "in sqm", "by zoning",
        "more than {d} from an MRT station", "within {d} of the nearest station", "near an MRT station", "not within {d} of any LRT station",
-       "with GPR between {g} and 9", "minimum gpr {g}", "excluding roads", "larger than 2 ha", "built before 1990"]
+       "more than {d} on foot from an MRT station", "within a 10-minute walk of a station", "over 15 minutes walk from the nearest MRT",
+       "within walking distance of a station", "with GPR between {g} and 9", "minimum gpr {g}", "above GPR {g}", "below plot ratio {g}", "GPR {g}+", "gpr {g} parcels", "above {g}", "since 2008",
+       "highest gpr", "7 of them", "top 5", "excluding roads", "larger than 2 ha", "built before 1990"]
 
 
 def made_up(n, seed=7):
@@ -58,7 +62,7 @@ def made_up(n, seed=7):
 
 def answer(q):
     p = parse(q)
-    out = {"q": q, "query": p, "unread": unread(q)}
+    out = {"q": q, "query": p, "unread": unread(q, p if p["op"] != "refuse" else None)}
     if p["op"] != "refuse":
         r = execute(p)
         t = r.table

@@ -8,7 +8,7 @@ a { color: var(--mark); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: .45rem .8rem; min-height: 44px; }
 button:hover { border-color: var(--mark); }
-:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
 button[aria-pressed=true], form button { background: var(--mark); border-color: var(--mark); color: #fff; }
 input, select { border: 1px solid #8b9693; border-radius: 6px; background: #fff; padding: .4rem .6rem; min-height: 44px; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px; z-index: 9; }
@@ -26,7 +26,7 @@ form label { display: block; font-weight: 600; margin-bottom: .25rem; } .row { d
 #reading .change { color: var(--mark); text-decoration: underline; white-space: nowrap; } #reading details[open] > .fields { padding: .3rem 0 .6rem; }
 .pin { min-height: 0; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--mark); color: #fff; font: 600 12px/1 "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .fields { display: grid; grid-template-columns: 6.2rem 1fr; gap: .4rem .6rem; align-items: center; font-size: .94rem; }
-.fields > label, .fields > span { font-weight: 600; } .fields .pair { display: flex; gap: .4rem; align-items: center; min-width: 0; } .fields select, .fields input { width: 100%; min-width: 0; min-height: 40px; padding: .25rem .5rem; }
+.fields > label, .fields > span { font-weight: 600; } .fields .pair { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-width: 0; } .fields .pair select { flex: 1 1 7.5rem; width: auto; min-width: 7.5rem; } .fields select, .fields input { width: 100%; min-width: 0; min-height: 40px; padding: .25rem .5rem; }
 .fields .pair input { width: 6rem; flex: none; } .fields .unit { flex: none; color: var(--soft); }
 .codes { max-height: 12rem; overflow: auto; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: .3rem .5rem; margin-top: .3rem; } .codes label { display: flex; gap: .5rem; align-items: center; font-weight: 400; min-height: 32px; } .codes input { width: 20px; min-height: 20px; flex: none; }
 details > summary { cursor: pointer; padding: .4rem 0; } .fields details > summary { border: 1px solid #8b9693; border-radius: 6px; background: #fff; padding: .4rem .6rem; }
@@ -48,5 +48,6 @@ pre { background: #10201e; color: #e6f2ef; padding: .8rem; border-radius: 6px; o
   #map { position: relative; height: 58vh; min-height: 300px; } #legend { position: static; max-width: none; max-height: none; border: 0; padding: .5rem .9rem; display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
   header { padding: .6rem .9rem; } nav button { padding: .35rem .6rem; font-size: .92rem; } .fields { grid-template-columns: 5.2rem 1fr; }
 }
-@media print { header nav, form, #examples, .tools, .mapbox, .skip { display: none; } main { display: block; } .side { border: 0; overflow: visible; } html, body { height: auto; background: #fff; } .bar i { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.small { font-size: .9rem; color: var(--soft); } .print { display: none; }
+@media print { header nav, form, #examples, .tools, .mapbox, .skip, #reading .change { display: none; } .print { display: block; } main { display: block; } .side { border: 0; overflow: visible; } html, body { height: auto; background: #fff; } .bar i { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 @media (prefers-reduced-motion: no-preference) { .bar i { transition: width .25s; } }

@@ -838,7 +838,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "read-only assistant: this looks like a request to change data or run code"
+    "reason": "addresses are not in the data: name a planning area, a subzone or a station"
    }
   },
   {
@@ -893,7 +893,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "that MRT station is not in this extract (stations in BISHAN and DOWNTOWN CORE only)"
+    "reason": "'near' is measured from an MRT or LRT station: name one, or ask for the place itself"
    }
   },
   {

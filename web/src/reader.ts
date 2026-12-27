@@ -3,8 +3,9 @@
 import { QueryError, validate, type Cmp, type Names, type Query } from "./query.ts";
 
 export type Rules = {
+  TIDY: [string, string][]; KINDS: [string, string][]; AWAY: string; INSIDE: string; CLOSE_TO: string; COMPARED: string;
   UNSAFE: string[]; OUT_OF_SCOPE: string[]; HOMES: string; GPR_CMPS: [string, Cmp][]; NUM: string; NOT_A_GPR: string; CMP_WORDS: string;
-  UNREADABLE: [string, string][]; RAIL: string; DISTANCE: string; ACCESS: ["within" | "beyond", string][]; NEAR_ANY: string; PLACE_KIND: string;
+  UNREADABLE: [string, string][]; RAIL: string; DISTANCE: string; ACCESS: ["within" | "beyond", string][]; NEAR_ANY: string; MINUTES: string; METRES_A_MINUTE: number; PLACE_KIND: string;
   RANK: string[]; ISLAND: string; NUMBER_WORDS: Record<string, string>; ZONING_WORDS: string[]; PHRASES: [string, string[]][]; PLAIN: string[];
   DEFAULT_RADIUS: number; RADIUS: [number, number]; ACCESS_RANGE: [number, number]; LAND_USE_CODES: string[];
 };
@@ -25,12 +26,24 @@ export function norm(s: string): string {
 }
 
 const refuse = (reason: string): Query => ({ op: "refuse", reason });
+/** Letters to add, drop, replace or swap to get from a to b. */
+function apart(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i && j ? 0 : i + j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
 const metres = (m: RegExpMatchArray, at = 1) => Number(m[at]) * (m[at + 1].startsWith("k") ? 1000 : 1);
 
 export class Reader {
   private readonly r: Rules;
   private readonly names: Names;
   constructor(rules: Rules, names: Names) { this.r = rules; this.names = names; }
+
+  /** Other spellings of the same question: "1,200 m", "above GPR 3", "AMK". */
+  private tidy(question: string) { return this.r.TIDY.reduce((s, [p, by]) => cut(p, s, by.replace(/\\(\d)/g, "$$$1")), question.toLowerCase()); }
 
   private digits(s: string) {
     return s.replace(new RegExp(`\\b(${Object.keys(this.r.NUMBER_WORDS).join("|")})\\b`, "g"), (w) => this.r.NUMBER_WORDS[w]);
@@ -65,29 +78,55 @@ export class Reader {
       const n = norm(c);
       if (!s.includes(n)) continue;
       const name = `${esc(n)}\\b`;
-      if (has(`\\b${RAIL}\\s+(?:at\\s+|in\\s+|of\\s+)?${name}`, s) || has(`${DISTANCE}\\s+(?:of|from|around|radius of|radius around)\\s+(?:the\\s+)?${name}`, s)) return c;
+      if (has(`\\b${RAIL}\\s+(?:at\\s+|in\\s+|of\\s+)?${name}`, s) || has(this.r.CLOSE_TO + name, s) || has(`${DISTANCE}\\s+(?:of|from|around|radius of|radius around)\\s+(?:the\\s+)?${name}`, s)) return c;
     }
     return undefined;
   }
 
   private everyName() { return new Set([...this.names.areas, ...this.names.subzones, ...this.names.stations]); }
 
-  /** Words of the question that did not go into the query and that may have been a condition. */
-  unread(question: string): string[] {
-    let n = norm(question);
+  private minutes(s: string) { return s.replace(new RegExp(this.r.MINUTES, "g"), (_, n: string) => `${Number(n) * this.r.METRES_A_MINUTE} m walk`); }
+
+  /** The place name that is one slip away from words of the text ("Queenstwon"). Two slips for long names. */
+  private meant(s: string, names: Iterable<string>): string | undefined {
+    const words = s.split(/\s+/).filter(Boolean), plain = new Set(this.r.PLAIN);
+    let best: [number, string] | undefined;
+    for (const c of [...new Set([...names].map(norm))].sort()) {
+      const k = c.split(" ").length, most = c.length < 5 ? 0 : c.length < 8 ? 1 : 2;
+      for (let i = 0; i + k <= words.length; i++) {
+        const w = words.slice(i, i + k), joined = w.join(" ");
+        if (Math.abs(joined.length - c.length) > most || w.every((x) => plain.has(x))) continue;
+        const far = apart(joined, c);
+        if (far <= most && (!best || far < best[0])) best = [far, c];
+      }
+    }
+    return best?.[1];
+  }
+
+  /** Words of the question that did not go into the query and that may have been a condition; with the query, numbers too. */
+  unread(question: string, query?: Query): string[] {
+    let n = this.minutes(norm(this.tidy(question)));
+    let figures = this.places(n, this.everyName())[1];
     for (const p of [...this.r.ACCESS.map((x) => x[1]), this.r.NEAR_ANY]) n = cut(p, n);
     const all = this.everyName();
     for (const w of ["PARK", "PORT"]) if (!this.names.areas.has(w) && !this.names.stations.has(w)) all.delete(w);
     let rest = this.places(n, all)[1].replaceAll("&", "and");
     for (const [phrase] of this.r.PHRASES) rest = cut(`\\b${esc(phrase)}\\w*`, rest);
     const plain = new Set(this.r.PLAIN);
-    return [...new Set(rest.match(/[a-z]{3,}/g) ?? [])].filter((w) => !plain.has(w) && !(w in this.r.NUMBER_WORDS));
+    const out = [...new Set(rest.match(/[a-z]{3,}/g) ?? [])].filter((w) => !plain.has(w) && !(w in this.r.NUMBER_WORDS));
+    if (!query) return out;
+    const used = new Set([query.gpr?.value, query.near?.radius_m, query.access?.distance_m, query.limit]);
+    figures = figures.replace(new RegExp(this.r.DISTANCE, "g"), (_, v: string, unit: string) => `${Number((Number(v) * (unit.startsWith("k") ? 1000 : 1)).toPrecision(6))} `);
+    figures = cut("\\b(?:business|b) ?[12]\\b|\\b2025\\b", figures);
+    return [...out, ...[...new Set(figures.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? [])].filter((f) => !used.has(Number(f)))];
   }
 
   read(question: string): Query {
     const r = this.r, { areas, stations } = this.names;
-    let t = question.toLowerCase().replaceAll("-", " ").trim().split(/\s+/).join(" ");
     const raw = question.toLowerCase();
+    question = this.tidy(question);
+    let t = question.replaceAll("-", " ").trim().split(/\s+/).join(" ");
+    for (const [p, why] of r.KINDS) if (has(p, t)) return refuse(why);
     for (const p of r.UNSAFE) if (has(p, p === ";" || p === "--" ? raw : t)) return refuse("read-only assistant: this looks like a request to change data or run code");
     let access: Query["access"];
     const take = (m: RegExpMatchArray, a: NonNullable<Query["access"]>) => {
@@ -95,13 +134,15 @@ export class Reader {
       access = a;
       t = question = `${n.slice(0, m.index!)} ${n.slice(m.index! + m[0].length)}`;
     };
+    if (has(r.MINUTES, norm(question))) t = question = this.minutes(norm(question));
+    const onFoot = (s: string) => /\b(?:walk\w*|foot)\b/.test(s);
     for (const [cmp, p] of r.ACCESS) {
       const m = norm(question).match(new RegExp(p));
-      if (m) { take(m, { cmp, distance_m: metres(m) }); break; }
+      if (m) { take(m, onFoot(m[0]) ? { cmp, distance_m: metres(m), by: "walk" } : { cmp, distance_m: metres(m) }); break; }
     }
     if (!access) {
       const m = norm(question).match(new RegExp(r.NEAR_ANY));
-      if (m) take(m, { cmp: "within", distance_m: r.DEFAULT_RADIUS });
+      if (m) take(m, m[0].includes("walking") ? { cmp: "within", distance_m: r.DEFAULT_RADIUS, by: "walk" } : { cmp: "within", distance_m: r.DEFAULT_RADIUS });
     }
     const n = norm(question);
     const subzones = new Set([...this.names.subzones].filter((s) => !r.ZONING_WORDS.includes(norm(s)) || n.includes(`${norm(s)} subzone`)));
@@ -123,6 +164,9 @@ export class Reader {
     const kind = this.places(kinds, everything)[1].match(new RegExp(`\\b${r.PLACE_KIND}\\b`));
     const rank = kind && r.RANK.some((p) => has(p, kinds)) ? kind[0] : undefined;
     const st = this.station(body);
+    if (st && onFoot(rest)) return refuse("a walk can be measured to the nearest station, not to a named one: ask for a distance around it, such as 'within 800 m of Novena MRT'");
+    if (st && has(r.AWAY, t) && !has(r.INSIDE, t)) return refuse("land beyond a distance from one station is not supported: ask for land within a distance of it, or for land more than a distance from any station");
+    if (!st && [...places].some((p) => has(`${r.CLOSE_TO}${esc(p)}\\b`, body))) return refuse("'near' is measured from an MRT or LRT station: name one, or ask for the place itself");
     if (st) {
       const m = t.match(new RegExp(r.DISTANCE));
       q.near = { station: st, radius_m: m ? metres(m) : r.DEFAULT_RADIUS };
@@ -137,7 +181,10 @@ export class Reader {
     else if (bare && !q.planning_area) q.subzone = bare;
     const placed = () => q.near || q.planning_area || q.subzone;
     if ((rank || island) && !placed()) q.island = true;
-    if (!placed() && !q.island) return refuse("please name a planning area, subzone or MRT station");
+    if (!placed() && !q.island) {
+      const meant = this.meant(named, everything);
+      return refuse(`please name a planning area, subzone or MRT station${meant ? `. Did you mean ${meant.replace(/[a-z]+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1))}?` : ""}`);
+    }
     const used = new Set([pa, st, q.subzone].filter((x) => x !== undefined).map(norm));
     if ([...places].some((p) => !used.has(p))) return refuse("one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station");
     rest = cut(r.ISLAND, rank ? cut(`\\b${r.PLACE_KIND}\\b`, rest, " area ") : rest);
@@ -160,14 +207,23 @@ export class Reader {
       if (cmp) q.gpr = { cmp, value: Number(m[3]) };
       if (!cmp || has(`^\\s*(and|to|or)\\s+(${r.CMP_WORDS}|\\d|more\\b|less\\b)`, tail) || has(`\\b${r.CMP_WORDS}\\s*${r.NUM}${r.NOT_A_GPR}`, tail)) return refuse(once);
     } else if (has(`${r.NUM}\\s+(gpr|plot ratio)\\b`, g)) return refuse(once);
+    let left = m ? `${g.slice(0, m.index!)} ${g.slice(m.index! + m[0].length)}` : g;
+    left = cut(`(?:${r.CMP_WORDS}|\\b(?:within|up to|no more than|no further than))?\\s*${r.DISTANCE}`, left);
+    if (has(r.COMPARED, left) || has(`${r.CMP_WORDS}\\s*${r.NUM}`, left)) return refuse("a comparison was not understood: say 'GPR above 3' or 'more than 800 m from an MRT station', and ask about one place at a time");
+    if (rank && !q.gpr && has("\\b(gpr|plot ratio)\\b", named)) return refuse("places can be ranked by land or by number of parcels, not by plot ratio");
+    if (rank && has("\\b(mix|composition)\\b", named)) return refuse("one place at a time for a land use mix: name a planning area, a subzone or a station");
     if (rank && has("\\b(?:highest|by|on)\\s+(?:the\\s+)?(?:highest\\s+)?(gpr|plot ratio)", named)) return refuse("places can be ranked by land or by number of parcels, not by plot ratio");
     if (rank) {
       q.op = "rank";
       q.by = rank.includes("subzone") ? "subzone" : "planning_area";
       const order = named.match(/\b(?:most|largest|biggest|highest|ranked|by|for)\b/);
-      const after = order ? named.slice(order.index! + order[0].length) : named;
-      q.measure = has("\\b(parcels|plots|sites|number)\\b", named) || !has("\\b(land|area|space|ha|hectares?|sqm|zoned|zoning)\\b", after) ? "count" : "area";
-      const top = nums.match(new RegExp(`\\b(\\d+)\\s+(?:of\\s+(?:its|the|all)\\s+)*${r.PLACE_KIND}\\b`));
+      const after = !order ? named : ["by", "for"].includes(order[0]) ? cut(`\\b${r.PLACE_KIND}\\b`, named) : named.slice(order.index! + order[0].length);
+      const sized = has("\\b(land|area|space|size|ha|hectares?|sqm|zoned|zoning)\\b", after), counted = has("\\b(parcels|plots|sites|number)\\b", named);
+      if (order && ["largest", "biggest", "highest"].includes(order[0]) && !named.includes("number") && (counted || !sized)) {
+        if (codes.size || counted) return refuse("this can mean one large parcel or much land: ask for 'the largest park in Singapore', or which planning area has 'the most park land'");
+        q.measure = "area";
+      } else q.measure = counted || !sized ? "count" : "area";
+      const top = nums.match(new RegExp(`(?<![\\d.])\\b(\\d+)\\s+(?:of\\s+(?:its|the|all)\\s+)*${r.PLACE_KIND}\\b`));
       if (top) q.limit = Number(top[1]);
     } else if (has("\\b(breakdown|mix|composition|split|by land use|by zoning)\\b", t)) q.op = "breakdown";
     else if (has("\\b(sqm|m2|square met\\w*|ha|hectares?)\\b", t)) q.op = "total_area";
@@ -176,9 +232,9 @@ export class Reader {
     else {
       if (has("\\b(largest|biggest)\\b", t)) q.sort = "area_desc";
       else if (has("\\bhighest (gpr|plot ratio)|\\btop\\b.*\\bby (gpr|plot ratio)\\b", t)) q.sort = "gpr_desc";
-      const free = () => cut(r.DISTANCE, cut(`\\b(?:gpr|plot ratio)\\b.{0,40}?${r.NUM}`, nums));
-      const rows = nums.match(/\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b/) ?? nums.match(/\b(?:top|first|largest|biggest)\s+(\d+)\b/)
-        ?? free().match(/\b(\d+)\s+(?:[a-z&]+\s+){1,3}?(?:parcels|plots|sites)\b/);
+      const free = cut(r.DISTANCE, q.gpr ? cut(`\\b(?:gpr|plot ratio)\\b(?:(?!\\btop\\b).){0,40}?${r.NUM}`, nums) : nums);
+      const rows = free.match(/(?<![\d.])\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b/) ?? free.match(/\b(?:top|first|largest|biggest)\s+(\d+)\b/)
+        ?? free.match(/(?<![\d.])\b(\d+)\s+(?:[a-z&]+\s+){1,3}?(?:parcels|plots|sites)\b/);
       if (rows) q.limit = Number(rows[1]);
       else if (q.island && q.sort && !has("\\b(parcels|plots|sites|parks|hotels|schools)\\b", nums)) q.limit = 1;
     }

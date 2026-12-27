@@ -65,4 +65,11 @@ LAND_USE_GROUPS = [
     ("waterbody", ["WATERBODY"]),
     ("sports", ["SPORTS & RECREATION"]),
     ("transport facilit", ["TRANSPORT FACILITIES"]),
+    # what people call the places that stand on such land; the answer names the zone, not the building
+    ("church", ["PLACE OF WORSHIP"]), ("mosque", ["PLACE OF WORSHIP"]), ("temple", ["PLACE OF WORSHIP"]),
+    ("hospital", ["HEALTH & MEDICAL CARE"]), ("clinic", ["HEALTH & MEDICAL CARE"]), ("polyclinic", ["HEALTH & MEDICAL CARE"]),
+    ("golf", ["SPORTS & RECREATION"]), ("stadium", ["SPORTS & RECREATION"]),
+    ("office", ["COMMERCIAL"]), ("shopping", ["COMMERCIAL"]), ("mall", ["COMMERCIAL"]),
+    ("universit", ["EDUCATIONAL INSTITUTION"]), ("kindergarten", ["EDUCATIONAL INSTITUTION"]),
+    ("factor", ["BUSINESS 1", "BUSINESS 2"]), ("warehouse", ["BUSINESS 1", "BUSINESS 2"]), ("airport", ["PORT / AIRPORT"]),
 ]

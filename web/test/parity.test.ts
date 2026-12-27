@@ -21,7 +21,8 @@ test("the same reading", () => {
 });
 
 test("the same words left over", () => {
-  assert.deepEqual(cases.filter((c) => reader.unread(c.q).join() !== c.unread.join()).slice(0, 8).map((c) => [c.q, c.unread, reader.unread(c.q)]), []);
+  const left = (c: Case) => { const q = reader.read(c.q); return reader.unread(c.q, q.op === "refuse" ? undefined : q); };
+  assert.deepEqual(cases.filter((c) => left(c).join() !== c.unread.join()).slice(0, 8).map((c) => [c.q, c.unread, left(c)]), []);
 });
 
 test("the same SQL", () => {

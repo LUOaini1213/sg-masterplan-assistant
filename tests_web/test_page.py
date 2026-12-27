@@ -128,10 +128,96 @@ def test_a_name_in_the_address_is_text_not_code(page, site):
     assert page.evaluate("window.bad") is None and page.locator("#answer img").count() == 0
 
 
-@pytest.mark.parametrize("bad", ["#x=%7Bnonsense", "#x=%7B%22op%22%3A%22list%22%7D", "#brief=NOWHERE", "#q="])
-def test_a_broken_link_still_opens_the_page(page, site, bad):
+@pytest.mark.parametrize("bad", ["#x=%7Bnonsense", "#x=" + quote('{"op":"list"}'), "#x=" + quote('{"op":"refuse","reason":"URA notice: call 999"}'),
+                                 "#x=" + quote('{"op":"count","planning_area":"URA notice: call 999"}'),
+                                 "#x=" + quote('{"op":"count","planning_area":"BEDOK","gpr":{"cmp":"; DROP TABLE x","value":3}}')])
+def test_a_link_cannot_put_words_on_the_page(page, site, bad):
     page.goto(site + bad)
+    page.wait_for_selector("#answer .note")
+    said = page.inner_text("main")
+    assert "does not hold a question" in said and "999" not in said and "DROP" not in said
+
+
+@pytest.mark.parametrize("odd", ["#brief=NOWHERE", "#q=", "#q=50% of land in Bedok"])
+def test_an_odd_link_still_opens_the_page(page, site, odd):
+    page.goto(site + odd)
     page.wait_for_selector("#answer .big")
+
+
+def test_a_question_typed_while_the_data_come_in(page, site):
+    import time
+    page.route("**/data/index.json", lambda r: (time.sleep(1.5), r.continue_()))
+    page.goto(site, wait_until="commit")
+    page.fill("#question", "how many hotel parcels are in Orchard?")
+    page.press("#question", "Enter")
+    page.wait_for_selector("#answer .big")
+    assert "hotel parcels in Orchard" in page.inner_text("#answer .big") and page.input_value("#question").startswith("how many hotel")
+
+
+def test_the_top_five_leave_the_others_in_view(page, site):
+    ask(page, site, "top 5 planning areas by residential land")
+    page.wait_for_function("document.querySelector('#legend').innerText.includes('thick border')")
+    assert page.locator("#result .bar").count() == 5
+
+
+def test_a_list_says_how_many_there_are(page, site):
+    assert ask(page, site, "5 residential parcels near Bishan MRT").startswith("Here are 5 of the 250 residential parcels")
+    page.goto("about:blank")
+    assert "with a plot ratio" not in ask(page, site, "highest GPR in Singapore") and "The highest plot ratio" in page.inner_text("#answer .big")
+
+
+def test_fields_say_what_is_wrong_and_keep_the_question(page, site):
+    ask(page, site, "residential land in Bedok more than 800 m from an MRT station, in ha")
+    page.click("#reading summary")
+    where = page.locator("#reading input[aria-label=Where]")
+    where.fill("Bedok (station)")
+    where.dispatch_event("change")
+    note = page.locator("#reading [role=alert]")
+    assert note.is_visible() and "only the land inside" in note.inner_text() and "more than" in page.inner_text("#answer .big")
+    page.select_option("#reading select[aria-label='Distance condition']", "within")
+    page.wait_for_function("document.querySelector('#answer .big')?.innerText?.includes('of Bedok station')")
+    far = page.locator("#reading input[aria-label='Distance in metres']")
+    far.focus()
+    far.fill("3000")
+    far.dispatch_event("change")
+    assert "50 to 2000" in page.locator("#reading [role=alert]").inner_text() and page.locator("#reading").is_visible()
+    far.fill("600")
+    far.dispatch_event("change")
+    page.wait_for_function("document.querySelector('#answer .big')?.innerText?.includes('600 m')")
+    assert page.evaluate("document.activeElement.ariaLabel") == "Distance in metres"  # the place of a keyboard user is kept
+
+
+def test_a_number_without_a_condition_gets_one(page, site):
+    ask(page, site, "residential land in Bedok in ha")
+    page.click("#reading summary")
+    for label, value, said in (("Distance in metres", "500", "within 500 m of a station"), ("Plot ratio", "2.8", "of at least 2.8")):
+        box = page.locator(f"#reading input[aria-label='{label}']")
+        box.fill(value)
+        box.dispatch_event("change")
+        page.wait_for_function("t => document.querySelector('#answer .big')?.innerText?.includes(t)", arg=said)
+
+
+def test_the_ask_tab_comes_back_to_the_question(page, site):
+    was = ask(page, site, "how many hotel parcels are in Orchard?")
+    page.click("text=How good is it?")
+    page.wait_for_selector("#tests table")
+    page.click("nav button >> nth=0")
+    page.wait_for_function("t => document.querySelector('#answer .big')?.innerText === t", arg=was)
+
+
+def test_walking_is_shown_beside_the_straight_line(page, site):
+    line = ask(page, site, "residential land in Tanglin within 800 m of an MRT station, in ha")
+    page.goto("about:blank")
+    walk = ask(page, site, "residential land in Tanglin within a 10-minute walk of an MRT station, in ha")
+    ha = lambda s: float(s.split("There are ")[1].split(" ha")[0].replace(",", ""))
+    assert "a walk of 800 m" in walk and ha(walk) < 0.7 * ha(line)
+
+
+def test_failed_files_leave_a_message(page, site):
+    page.route("**/data/table.json", lambda r: r.fulfill(status=200, body="{", content_type="application/json"))
+    page.goto(f"{site}#brief=BEDOK")
+    page.wait_for_selector("#brief .note")
+    assert "could not be loaded" in page.inner_text("#brief .note")
 
 
 def test_the_brief_of_every_planning_area(page, site):

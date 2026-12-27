@@ -1,6 +1,6 @@
 """Write what the web page needs, from data/island and from the parser's own rules.
 
-python scripts/build_web_data.py [OUT]     (default web/public/data; made at build time, not kept in the repository)
+python scripts/build_web_data.py [OUT]     (default web/public/data; made at build time, not kept in the repository; --rules for the rules alone)
 
   rules.json          the word lists and patterns of src/sgmp/parser_rules.py, so that the page reads with the same rules
   index.json          planning areas, subzones, stations, codes
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
 from sgmp import dsl, parser_rules as rules, vocab  # noqa: E402
-from sgmp.data import load, station_distance  # noqa: E402
+from sgmp.data import load, station_distance, walk_distance  # noqa: E402
 
 
 def write(path, obj):
@@ -69,9 +69,10 @@ def rule_book():
     """Everything in parser_rules.py that is data: the page has only the order of the steps."""
     r = rules
     return {
+        "TIDY": r.TIDY, "KINDS": r.KINDS, "AWAY": r.AWAY, "INSIDE": r.INSIDE, "CLOSE_TO": r.CLOSE_TO, "COMPARED": r.COMPARED,
         "UNSAFE": r.UNSAFE, "OUT_OF_SCOPE": r.OUT_OF_SCOPE, "HOMES": r.HOMES, "GPR_CMPS": r.GPR_CMPS, "NUM": r.NUM,
         "NOT_A_GPR": r.NOT_A_GPR, "CMP_WORDS": r.CMP_WORDS, "UNREADABLE": r.UNREADABLE, "RAIL": r.RAIL, "DISTANCE": r.DISTANCE,
-        "ACCESS": r.ACCESS, "NEAR_ANY": r.NEAR_ANY, "PLACE_KIND": r.PLACE_KIND, "RANK": r.RANK, "ISLAND": r.ISLAND,
+        "ACCESS": r.ACCESS, "NEAR_ANY": r.NEAR_ANY, "MINUTES": r.MINUTES, "METRES_A_MINUTE": r.METRES_A_MINUTE, "PLACE_KIND": r.PLACE_KIND, "RANK": r.RANK, "ISLAND": r.ISLAND,
         "NUMBER_WORDS": r.NUMBER_WORDS, "ZONING_WORDS": sorted(r.ZONING_WORDS), "PHRASES": r.PHRASES, "PLAIN": sorted(r.PLAIN),
         "DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
         "LAND_USE_CODES": vocab.LAND_USE_CODES,
@@ -81,14 +82,14 @@ def rule_book():
 def main(out=ROOT / "web" / "public" / "data"):
     out = Path(out)
     d = load()
-    lu = d["landuse"].assign(dist=station_distance())
+    lu = d["landuse"].assign(dist=station_distance(), walk=walk_distance())
     areas = [*sorted(d["planning_areas"].PLN_AREA_N), ""]
     region = dict(zip(d["planning_areas"].PLN_AREA_N, d["planning_areas"].REGION_N))
     subzones = [*sorted(d["subzones"].SUBZONE_N), ""]
     sz_no = {s: i for i, s in enumerate(subzones)}
     codes, gprs = vocab.LAND_USE_CODES, sorted(lu.GPR.fillna("").unique())
     code_no, gpr_no = ({v: i for i, v in enumerate(x)} for x in (codes, gprs))
-    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm")}, 0
+    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm", "walk")}, 0
     for n, a in enumerate(areas):
         p = lu[lu.PLN_AREA_N == a].sort_values("OBJECTID")
         x0, y0, x1, y1 = (round(v) for v in p.total_bounds)
@@ -100,6 +101,7 @@ def main(out=ROOT / "web" / "public" / "data"):
         table["subzone"] += [sz_no[s] for s in p.SUBZONE_N]
         table["half_cm2"] += [round(v * 20000) for v in p.AREA_M2]  # corners on a 1 cm grid: the area is a whole number of these
         table["cm"] += [math.ceil(v * 100) for v in p.dist]  # rounded up: 800.002 m is more than 800 m
+        table["walk"] += [round(v * 10) for v in p.walk]  # decimetres, as in walk.parquet
     st = d["stations"]
     sizes = {
         "rules.json": write(out / "rules.json", rule_book()),
@@ -117,4 +119,8 @@ def main(out=ROOT / "web" / "public" / "data"):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:] == ["--rules"]:  # after a change of the parser alone
+        write(ROOT / "web" / "public" / "data" / "rules.json", rule_book())
+        write(ROOT / "web" / "public" / "data" / "tests.json", exams())
+    else:
+        main(*sys.argv[1:])

@@ -47,7 +47,7 @@ export class AnswerMap {
       // Land from the plan itself under the base map: OneMap starts at zoom 11, and it may be out of reach
       this.map.addSource("land", { type: "geojson", data: empty as never });
       this.map.addLayer({ id: "land", type: "fill", source: "land", paint: { "fill-color": "#f1f2f0", "fill-outline-color": "#c3cac7" } }, "base");
-      void this.load<Places>("areas.json").then((a) => this.set("land", a.features));
+      void this.load<Places>("areas.json").then((a) => this.set("land", a.features), () => undefined);   // the map works without it
       for (const s of ["places", "scope", "parcels", "circle", "stations"]) this.map.addSource(s, { type: "geojson", data: empty as never });
       this.map.addLayer({ id: "places", type: "fill", source: "places", paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.78 } });
       this.map.addLayer({ id: "places-line", type: "line", source: "places", paint: { "line-color": "#41514e", "line-width": ["case", ["==", ["get", "first"], 1], 2.5, 0.6] } });
@@ -80,7 +80,7 @@ export class AnswerMap {
 
   private async tellRow(at: maplibregl.LngLatLike, row: number) {
     const p = await this.plan.parcel(row);
-    this.say(at, [codeName(p.code), `${placeName(p.area)}, ${placeName(p.subzone)}`, `Plot ratio: ${p.gpr || "none given"}`, `Area: ${whole(p.m2)} m\u00b2`, `Nearest station: ${whole(p.nearest)} m`, `Parcel ${p.id}`]);
+    this.say(at, [codeName(p.code), `${placeName(p.area)}, ${placeName(p.subzone)}`, `Plot ratio: ${p.gpr || "none given"}`, `Area: ${whole(p.m2)} m\u00b2`, `Nearest station: ${whole(p.walk)} m on foot, ${whole(p.nearest)} m in a straight line`, `Parcel ${p.id}`]);
   }
 
   private set(source: string, features: Feature[]) { (this.map.getSource(source) as GeoJSONSource).setData({ type: "FeatureCollection", features } as never); }
@@ -88,14 +88,14 @@ export class AnswerMap {
   private key(rows: [string, string][]) {
     this.legend.replaceChildren(...rows.map(([colour, name]) => {
       const d = document.createElement("div"), i = document.createElement("i");
-      i.style.background = colour;
+      if (colour) i.style.background = colour; else i.style.border = "3px solid #26302e";
       d.append(i, name);
       return d;
     }));
   }
 
   /** Shade planning areas or subzones by land, or by number of parcels. */
-  private async places(kind: "areas" | "subzones", totals: Map<string, { m2: number; parcels: number }>, measure: "area" | "count", turn: number) {
+  private async places(kind: "areas" | "subzones", totals: Map<string, { m2: number; parcels: number }>, measure: "area" | "count", turn: number, best?: Set<string>) {
     const all = await this.load<Places>(`${kind}.json`);
     if (turn !== this.turn) return;
     const value = (n: string) => { const t = totals.get(n); return t ? (measure === "count" ? t.parcels : t.m2) : 0; };
@@ -103,9 +103,9 @@ export class AnswerMap {
     const shade = (v: number) => (v <= 0 ? "#ffffff" : SHADES[Math.min(4, Math.floor((v / max) * 5))]);
     for (const s of ["scope", "parcels", "circle", "stations"]) this.set(s, []);
     const shown = all.features.filter((f) => kind === "areas" || value(f.properties.name as string) > 0);
-    this.set("places", shown.map((f) => { const n = f.properties.name as string, t = totals.get(n); return { ...f, properties: { name: n, colour: shade(value(n)), m2: t?.m2 ?? 0, parcels: t?.parcels ?? 0, first: value(n) === max && max > 0 ? 1 : 0 } }; }));
+    this.set("places", shown.map((f) => { const n = f.properties.name as string, t = totals.get(n); return { ...f, properties: { name: n, colour: shade(value(n)), m2: t?.m2 ?? 0, parcels: t?.parcels ?? 0, first: best ? Number(best.has(n)) : value(n) === max && max > 0 ? 1 : 0 } }; }));
     const step = (i: number) => { const v = (max * i) / 5; return measure === "count" ? whole(v) : ha(v); };
-    this.key(max > 0 ? [["#ffffff", "none"], ...SHADES.map((c, i): [string, string] => [c, `${i ? step(i) : "up"} to ${step(i + 1)}${measure === "count" ? " parcels" : " ha"}`])] : []);
+    this.key(max > 0 ? [...(best ? [["", `thick border: the first ${best.size}`] as [string, string]] : []), ["#ffffff", "none"], ...SHADES.map((c, i): [string, string] => [c, `${i ? step(i) : "up"} to ${step(i + 1)}${measure === "count" ? " parcels" : " ha"}`])] : []);
     this.fit(shown.length < all.features.length ? shown : []);
   }
 
@@ -129,7 +129,7 @@ export class AnswerMap {
       this.key([]);
       return this.fit([]);
     }
-    if (q.op === "rank") return this.places(q.by === "subzone" ? "subzones" : "areas", new Map(a.groups!.map((g) => [g.name, g])), q.measure!, turn);
+    if (q.op === "rank") return this.places(q.by === "subzone" ? "subzones" : "areas", new Map((a.everyGroup ?? a.groups!).map((g) => [g.name, g])), q.measure!, turn, a.groups!.length < a.everyGroup!.length ? new Set(a.groups!.map((g) => g.name)) : undefined);
     if (q.island && q.op !== "list") {
       const totals = new Map<string, { m2: number; parcels: number }>();
       for (const r of a.rows) { const n = this.plan.index.areas[this.plan.areaOf(r.parcel)].name, t = totals.get(n) ?? { m2: 0, parcels: 0 }; t.m2 += r.m2; t.parcels++; totals.set(n, t); }
