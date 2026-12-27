@@ -804,3 +804,6 @@
 {"question": "which schools are within a 500m walk of Tampines MRT", "query": {"op": "refuse", "reason": "a walk can be measured to the nearest station, not to a named one: ask for a distance around it, such as 'within 800 m of Novena MRT'"}, "unread": [], "notes": []}
 {"question": "How far is Tampines Mall from the MRT?", "query": {"op": "refuse", "reason": "a distance cannot be asked for as such: ask for land within or beyond a distance from a station"}, "unread": [], "notes": []}
 {"question": "how much land in Bedok is not residential", "query": {"op": "refuse", "reason": "negated conditions are not supported"}, "unread": [], "notes": []}
+{"question": "hotel plots and office plots in Orchard with a plot ratio over 4", "query": {"op": "refuse", "reason": "one question at a time: ask for each land use on its own, or for the land use mix"}, "unread": [], "notes": []}
+{"question": "Bishan MRT Marymount MRT residential land", "query": {"op": "refuse", "reason": "one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station"}, "unread": [], "notes": []}
+{"question": "land near Bishan MRT to Novena MRT", "query": {"op": "refuse", "reason": "one place per question: a planning area, a subzone ('Cecil subzone') or an MRT station"}, "unread": [], "notes": []}

@@ -19,7 +19,7 @@ table, and the query it ran so the planner can check it.
   181 queries gave the tool's own answer. (This says nothing about the walking distances, which come from one calculation.)
 - **It often says no, and it can still misread:** three rounds of reviewers (model sessions) typed well over a thousand questions to break it, and many got a confident
   answer to a different question. The parser now checks how the parts of a question are joined, refuses what it cannot say in a query, and names
-  the words that it did not use, apart from a list of common ones. 806 questions are kept as tests, each with its reading. Free wording has no end, so
+  the words that it did not use, apart from a list of common ones. 809 questions are kept as tests, each with its reading. Free wording has no end, so
   read "How I read it" before you use a number.
 - **Limits:** small question sets; no test with planners yet; a fixed vocabulary.
 
@@ -188,7 +188,7 @@ is on a list of common words.
   rewrite was committed (`62227e7`). Three of the four misses were slips of the pen ("comercial"), which it refused. Spelling slips are now corrected, and the answer says so.
 - **A third review**, by two reviewers who tried to break it with about a thousand questions aimed at weak spots, still found families of silent errors: "or"
   between two conditions, "but roads", "schools on residential land", "near Orchard and Somerset MRT". These come from how the parts are joined,
-  not from single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps 806 questions of all reviews and rounds, each with its reading.
+  not from single words, so the parser now checks the joints. `tests_island/wordings.jsonl` keeps 809 questions of all reviews and rounds, each with its reading.
 - **Everyday questions, first round** (`eval/everyday_questions.jsonl`, version `1016aed`): two sessions wrote the questions and what they meant by them, as
   a planner and as members of the public, and judged each reading themselves. 85 of 96 were read as meant and 23 of 24 rightly refused.
   None was misread without a sign. Most of the misses were refusals of short forms such as "resi".
@@ -316,10 +316,10 @@ their own. Every question that is refused or misread goes into a new set.
 
 - Python with pinned `requirements.txt`; the tests run offline and need no LLM. The scripts that made the walking distances and the SQL check need
   a few more packages: `requirements-data.txt`.
-- Mutation testing (`mutation/run_mutation.py`): 72 bugs planted one
+- Mutation testing (`mutation/run_mutation.py`): 75 bugs planted one
   at a time in a throw-away copy. First run: 27 of
   29 killed (`results/mutation_first_run.json`). Final:
-  69 of 72 killed (`results/mutation.json`).
+  74 of 75 killed (`results/mutation.json`).
   Between the runs the list of bugs grew with the tool, and tests were added for those that got through. The survivor, M03, is an equivalent mutant: removing the
   explicit not-null check changes nothing because comparisons with a missing GPR are
   already false.
@@ -385,9 +385,9 @@ their own. Every question that is refused or misread goes into a new set.
 | M57 | 'most hectares of hotel sites' answered by number | killed |
 | M58 | 'how many parks in each planning area' ranked by land | killed |
 | M59 | 'how big is the largest park' answered with a list | killed |
-| M60 | a plot ratio limit for one land use applied to two | survived |
+| M60 | a plot ratio limit for one land use applied to two | killed |
 | M61 | 'EC sites' answered with every parcel | killed |
-| M62 | the second of two stations dropped | survived |
+| M62 | the second of two stations dropped | killed |
 | M63 | words that were not used not named | killed |
 | M64 | 'commercial and residential' without a word about the mixed zone | killed |
 | M65 | the joints of a question are not checked | killed |
@@ -398,6 +398,9 @@ their own. Every question that is refused or misread goes into a new set.
 | M70 | 'land in Bishan - roads' answered with the roads | killed |
 | M71 | slips of the pen said to be put right, but not put right | killed |
 | M72 | 'Commercial / Institution' read as commercial | killed |
+| M73 | a question about a building answered for the whole island | killed |
+| M74 | the whole island taken without a word | killed |
+| M75 | 'currently' answered with the plan without a word | killed |
 
 - This README is generated from `results/`; `tests/test_readme.py` fails if it is stale or if
   the template contains a hand-typed number outside a short allow-list.
