@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .data import covered, load
+from .data import covered, load, station_distance
 from .dsl import validate
 
 CMP = {
@@ -37,6 +37,9 @@ def execute(q):
         buf = st.loc[st.STATION == q["near"]["station"]].geometry.iloc[0].buffer(q["near"]["radius_m"])
         lu = lu.iloc[sorted(lu.sindex.query(buf, predicate="intersects"))]  # the spatial index, not 113,394 comparisons
     m = pd.Series(True, index=lu.index)
+    if "access" in q:
+        near_one = station_distance().loc[lu.index] <= q["access"]["distance_m"]
+        m &= near_one if q["access"]["cmp"] == "within" else ~near_one
     if "planning_area" in q:
         m &= lu["PLN_AREA_N"] == q["planning_area"]
     if "subzone" in q:
@@ -81,5 +84,16 @@ def execute(q):
         t["area_ha"] = t["area_m2"] / 1e4
         res.table = t.reset_index(drop=True)
         res.value = {r.LU_DESC: float(r.area_m2) for r in t.itertuples()}
+    elif q["op"] == "rank":
+        col = {"planning_area": "PLN_AREA_N", "subzone": "SUBZONE_N"}[q["by"]]
+        t = (sel[sel[col] != ""].groupby(col).agg(parcels=("OBJECTID", "size"), area_m2=("AREA_M2", "sum")).reset_index())
+        order = ["area_m2", "parcels"] if q["measure"] == "area" else ["parcels", "area_m2"]
+        t = t.sort_values([*order, col], ascending=[False, False, True])
+        if "limit" in q:
+            t = t.head(q["limit"])
+        t["area_ha"] = t["area_m2"] / 1e4
+        res.table = t.reset_index(drop=True)
+        res.value = {k: (float(a) if q["measure"] == "area" else int(n)) for k, n, a in zip(t[col], t.parcels, t.area_m2)}
+        sel = sel[sel[col].isin(t[col])]
     res.parcels = sel
     return res

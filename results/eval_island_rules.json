@@ -11,8 +11,8 @@
  "question_set": "island",
  "area_rtol": 0.001,
  "questions_sha256": "3e4e2bfb831df2bcd625165eb4afe48bf8b25da3c7ed38c225d59a86337e9b52",
- "median_seconds_to_run_a_query": 0.018,
- "slowest_seconds": 0.291,
+ "median_seconds_to_run_a_query": 0.023,
+ "slowest_seconds": 0.299,
  "data": {
   "landuse": 113394,
   "planning_areas": 55,
@@ -874,7 +874,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+    "reason": "the number and place of homes are not in the Master Plan data: ask for residential land or parcels"
    }
   },
   {

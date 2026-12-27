@@ -168,3 +168,70 @@ def test_no_query_takes_long():
 def test_the_list_of_stations_has_names_not_codes():
     st = pq.read_table(DATA_DIR / "mrt_stations.parquet").column("STATION").to_pylist()
     assert {"KEPPEL", "CANTONMENT", "HUME", "SUNGEI BEDOK"} <= set(st) and not [s for s in st if any(c.isdigit() for c in s)]
+
+
+FAR, B2 = {"cmp": "beyond", "distance_m": 800.0}, ["BUSINESS 2"]
+
+
+@pytest.mark.parametrize("q, want", [
+    ("residential land in Punggol more than 800 m from an MRT station, in ha",
+     {"op": "total_area", "planning_area": "PUNGGOL", "land_use": R, "access": FAR}),
+    ("how many residential parcels in Bukit Timah are over 800 metres from the nearest MRT or LRT station?",
+     {"op": "count", "planning_area": "BUKIT TIMAH", "land_use": R, "access": FAR}),
+    ("housing in Bedok not within 0.8 km of any station", {"op": "list", "planning_area": "BEDOK", "land_use": R, "access": FAR}),
+    ("total park area in Tampines within 400 m of a station",
+     {"op": "total_area", "planning_area": "TAMPINES", "land_use": ["PARK"], "access": {"cmp": "within", "distance_m": 400.0}}),
+    ("residential parcels within 800 m of Woodlands MRT station", {"op": "list", "near": near("WOODLANDS", 800), "land_use": R}),
+    ("which planning area has the most Business 2 land?",
+     {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": B2}),
+    ("Top 5 planning areas for park land", {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": ["PARK"], "limit": 5}),
+    ("which planning areas have the most hotels", {"op": "rank", "by": "planning_area", "measure": "count", "island": True, "land_use": ["HOTEL"]}),
+    ("Which subzone in Bedok has the most place of worship sites?",
+     {"op": "rank", "by": "subzone", "measure": "count", "planning_area": "BEDOK", "land_use": ["PLACE OF WORSHIP"]}),
+    ("which planning area has the most residential land more than 800 m from an MRT station?",
+     {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": R, "access": FAR}),
+    ("how much cemetery land is there in Singapore?", {"op": "total_area", "island": True, "land_use": ["CEMETERY"]}),
+    ("Where is the most industrial land? Top 3 planning areas.",
+     {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": ["BUSINESS 1", "BUSINESS 2"], "limit": 3}),
+    ("What is the largest reserve site in Singapore?",
+     {"op": "list", "island": True, "land_use": ["RESERVE SITE"], "sort": "area_desc", "limit": 1}),
+    ("which planning areas have business park land?",
+     {"op": "rank", "by": "planning_area", "measure": "area", "island": True, "land_use": ["BUSINESS PARK"]}),
+    ("residential land within walking distance of an MRT station in Bishan",
+     {"op": "list", "planning_area": "BISHAN", "land_use": R, "access": {"cmp": "within", "distance_m": 400.0}}),
+    ("20 largest white sites island-wide", {"op": "list", "island": True, "land_use": ["WHITE"], "sort": "area_desc", "limit": 20}),
+    ("land use breakdown for the whole of Singapore", {"op": "breakdown", "island": True}),
+])
+def test_it_reads_questions_about_the_whole_island(q, want):
+    assert parse(q) == want
+
+
+@pytest.mark.parametrize("q", [
+    "list all residential parcels in Singapore",                       # thousands of rows: asks for a number
+    "which planning area has the least park land?",
+    "what percentage of Bedok is residential?",
+    "average plot ratio in Queenstown",
+    "homes far from an MRT station in Tuas",
+    "residential land in Bedok more than 90 km from an MRT station",
+    "which subzone near Bedok MRT has the most parks?",
+    "which subzone in Tampines has the most homes?",
+    "how many flats are within 400 m of Punggol MRT?",
+    "which planning area has the highest plot ratio?",
+    "which planning area has the most green space per person?",
+])
+def test_it_refuses_what_it_cannot_do(q):
+    assert parse(q)["op"] == "refuse"
+
+
+def test_within_and_beyond_make_the_whole():
+    for area in ("PUNGGOL", "TUAS"):
+        a, b, all_ = (execute({"op": "total_area", "planning_area": area} | x).value for x in (
+            {"access": {"cmp": "within", "distance_m": 600}}, {"access": {"cmp": "beyond", "distance_m": 600}}, {}))
+        assert a + b == pytest.approx(all_) and b > 0
+
+
+def test_a_rank_adds_up_to_the_island():
+    r = execute({"op": "rank", "by": "planning_area", "island": True, "land_use": ["PARK"]})
+    nowhere = json.loads((DATA_DIR / "MANIFEST.json").read_text(encoding="utf-8"))["parcels_in_no_planning_area"]
+    n = execute({"op": "count", "island": True, "land_use": ["PARK"]}).value
+    assert 0 <= n - r.table.parcels.sum() <= nowhere and list(r.table.area_m2) == sorted(r.table.area_m2, reverse=True)

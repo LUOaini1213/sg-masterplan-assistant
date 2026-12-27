@@ -2,6 +2,7 @@
 from functools import lru_cache
 
 import geopandas as gpd
+import pandas as pd
 
 from .vocab import DATA_DIR
 
@@ -23,6 +24,15 @@ def _read(name):
 def covered():
     """All planning areas as one shape. Costs more than a query, so it is made once."""
     return load()["planning_areas"].geometry.union_all()
+
+
+@lru_cache(maxsize=1)
+def station_distance():
+    """Metres from the edge of each parcel to the nearest station, in a straight line."""
+    d = load()
+    parcels, stations = d["landuse"].geometry, d["stations"].geometry
+    (i, _), dist = stations.sindex.nearest(parcels, return_all=False, return_distance=True)
+    return pd.Series(dist, index=parcels.index[i]).reindex(parcels.index)
 
 
 @lru_cache(maxsize=1)

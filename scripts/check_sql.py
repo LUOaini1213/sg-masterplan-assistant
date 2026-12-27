@@ -35,6 +35,15 @@ QUERIES = [
     {"op": "list", "near": {"station": "NOVENA", "radius_m": 500}, "land_use": ["HEALTH & MEDICAL CARE"], "sort": "area_desc"},
     {"op": "list", "planning_area": "QUEENSTOWN", "sort": "gpr_desc", "limit": 15},
     {"op": "list", "planning_area": "BEDOK", "land_use": ["PARK"], "sort": "area_desc", "limit": 5},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["BUSINESS 2"], "limit": 5},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 800}},
+    {"op": "rank", "by": "subzone", "planning_area": "BEDOK", "measure": "count", "land_use": ["PLACE OF WORSHIP"]},
+    {"op": "rank", "by": "subzone", "island": True, "gpr": {"cmp": ">=", "value": 10}, "limit": 10},
+    {"op": "total_area", "planning_area": "PUNGGOL", "land_use": ["RESIDENTIAL"], "access": {"cmp": "within", "distance_m": 400}},
+    {"op": "count", "subzone": "SELETAR HILLS", "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 1000}},
+    {"op": "breakdown", "planning_area": "TUAS", "access": {"cmp": "beyond", "distance_m": 1500}},
+    {"op": "breakdown", "island": True},
+    {"op": "list", "island": True, "land_use": ["WHITE"], "sort": "area_desc", "limit": 20},
 ]
 
 
@@ -101,8 +110,8 @@ def same(q, got):
         return got[0][0] == r.value
     if q["op"] == "total_area":
         return close(got[0][0] or 0.0, r.value)
-    if q["op"] == "breakdown":
-        return [(g[0], g[1]) for g in got] == list(zip(r.table.LU_DESC, r.table.parcels)) and \
+    if q["op"] in ("breakdown", "rank"):
+        return [(g[0], g[1]) for g in got] == list(zip(r.table.iloc[:, 0], r.table.parcels)) and \
             all(close(g[2], a) for g, a in zip(got, r.table.area_m2))
     return [g[0] for g in got] == r.table.OBJECTID.tolist() and all(close(g[3], a) for g, a in zip(got, r.table.AREA_M2))
 

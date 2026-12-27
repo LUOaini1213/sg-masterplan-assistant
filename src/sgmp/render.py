@@ -22,6 +22,12 @@ def summary_line(res):
         return f"{res.value:,.0f} m2 ({res.value / 1e4:,.2f} ha) across {len(res.parcels)} parcels"
     if q["op"] == "breakdown":
         return f"{len(res.table)} land-use codes, {res.table['area_m2'].sum() / 1e4:,.2f} ha in total"
+    if q["op"] == "rank":
+        if not len(res.table):
+            return "no parcels found"
+        top = res.table.iloc[0]
+        return (f"{top.iloc[0]} comes first with {int(top['parcels'])} parcels, {top['area_ha']:,.2f} ha; "
+                f"{len(res.table)} {'planning areas' if q['by'] == 'planning_area' else 'subzones'} listed")
     return f"{res.value} parcels listed"
 
 

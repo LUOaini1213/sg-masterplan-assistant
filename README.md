@@ -9,7 +9,7 @@ table, and the query it ran so the planner can check it.
 
 - **Found, whole island:** of 40 new questions, written by a separate model session that had not seen the parser, it got
   35 right on its first, blind run, and refused all 10 that the data cannot answer. The SQL it
-  shows was run in a spatial database: 48 of 48 queries gave the tool's own answer.
+  shows was run in a spatial database: 57 of 57 queries gave the tool's own answer.
 - **Found, two areas (earlier):** on a held-out set of 20 answerable questions, the rule-based
   parser got 14 right on its first, blind run (70.0%); a small local LLM also got
   14 (70.0%). On the project's own 34 questions the LLM got 30 (88.2%). The rules now
@@ -74,7 +74,7 @@ Going from two areas to all of them was mostly a matter of names:
   them their names. It also repairs the broken shapes in the land-use layer and lists what it did in
   `data/island/MANIFEST.json`.
 
-A query takes a median of 0.018 s on a laptop, because parcels near a station are found with a spatial index.
+A query takes a median of 0.023 s on a laptop, because parcels near a station are found with a spatial index.
 Set `SGMP_DATA=extract` for the two-area extract of the first version.
 
 ## How it works

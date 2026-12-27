@@ -1,27 +1,37 @@
 """The allow-listed query language. Only a validated dict reaches the engine.
 
 A query is a JSON object with these keys and nothing else:
-  op            "list" | "count" | "total_area" | "breakdown" | "refuse"
+  op            "list" | "count" | "total_area" | "breakdown" | "rank" | "refuse"
   planning_area one planning area in the extract (optional)
   subzone       one subzone in the extract (optional)
   land_use      list of exact Master Plan LU_DESC codes (optional)
   gpr           {"cmp": ">"|">="|"<"|"<="|"=", "value": number} (optional)
-  near          {"station": name, "radius_m": 50..2000} (optional)
+  near          {"station": name, "radius_m": 50..2000} (optional): only the land inside the circle counts
+  access        {"cmp": "within"|"beyond", "distance_m": 100..5000} (optional): whole parcels, by the straight
+                line from the parcel's edge to the nearest MRT or LRT station (the centre of its exits);
+                "near an MRT station" without a distance means within 400 m
+  island        true: all of Singapore (optional)
+  by            "planning_area" | "subzone" (rank only, required): the places to compare
+  measure       "area" | "count" (rank only, optional): most land (default) or most parcels. "The most park land" and
+                "the most green space" are area; "the most parks" and "the most hotel sites" are count
   sort          "area_desc" | "gpr_desc" (list only, optional)
-  limit         1..500 (list only, optional)
+  limit         1..500 (list and rank only, optional; a list for the whole island needs one)
   reason        text (refuse only)
-At least one of planning_area, subzone, near is required (a spatial scope).
+At least one of planning_area, subzone, near, island is required (a spatial scope). A rank by planning_area
+is always for the island; a rank by subzone is for the island or for one planning_area.
 """
 from .data import load
 from .vocab import LAND_USE_CODES
 
-OPS = {"list", "count", "total_area", "breakdown", "refuse"}
-KEYS = {"op", "planning_area", "subzone", "land_use", "gpr", "near", "sort", "limit", "reason"}
+OPS = {"list", "count", "total_area", "breakdown", "rank", "refuse"}
+KEYS = {"op", "planning_area", "subzone", "land_use", "gpr", "near", "access", "island", "by", "measure",
+        "sort", "limit", "reason"}
 CMPS = {">", ">=", "<", "<=", "="}
 SORTS = {"area_desc", "gpr_desc"}
 MAX_RADIUS = 2000
 MIN_RADIUS = 50
 DEFAULT_RADIUS = 400
+MIN_ACCESS, MAX_ACCESS = 100, 5000
 
 
 class QueryError(ValueError):
@@ -99,15 +109,43 @@ def validate(q):
         if not MIN_RADIUS <= r <= MAX_RADIUS:
             raise QueryError(f"radius_m must be {MIN_RADIUS}..{MAX_RADIUS}")
         out["near"] = {"station": st, "radius_m": r}
-    if not any(k in out for k in ("planning_area", "subzone", "near")):
+    if q.get("access") is not None:
+        a = q["access"]
+        if not isinstance(a, dict) or set(a) != {"cmp", "distance_m"} or a["cmp"] not in ("within", "beyond"):
+            raise QueryError("access must be {cmp: within or beyond, distance_m}")
+        try:
+            r = float(a["distance_m"])
+        except (TypeError, ValueError):
+            raise QueryError("distance_m must be a number")
+        if not MIN_ACCESS <= r <= MAX_ACCESS:
+            raise QueryError(f"distance_m must be {MIN_ACCESS}..{MAX_ACCESS}")
+        if "near" in out:
+            raise QueryError("near one station and distance to the nearest station cannot be combined")
+        out["access"] = {"cmp": a["cmp"], "distance_m": r}
+    if q.get("island") is not None:
+        if q["island"] is not True or any(k in out for k in ("planning_area", "subzone", "near")):
+            raise QueryError("island must be true and stands alone")
+        out["island"] = True
+    if not any(k in out for k in ("planning_area", "subzone", "near", "island")):
         raise QueryError("a planning area, subzone or MRT station is required")
+    if op == "rank":
+        if q.get("by") not in ("planning_area", "subzone"):
+            raise QueryError("rank needs by: planning_area or subzone")
+        if "subzone" in out or "near" in out or (q["by"] == "planning_area" and "planning_area" in out):
+            raise QueryError("rank compares planning areas of the island, or subzones of the island or one planning area")
+        out["by"] = q["by"]
+        out["measure"] = q.get("measure") or "area"
+        if out["measure"] not in ("area", "count"):
+            raise QueryError("measure must be area or count")
+    elif q.get("by") is not None or q.get("measure") is not None:
+        raise QueryError("by and measure only for rank")
     if q.get("sort") is not None:
         if op != "list" or q["sort"] not in SORTS:
             raise QueryError("sort only for list, one of area_desc/gpr_desc")
         out["sort"] = q["sort"]
     if q.get("limit") is not None:
-        if op != "list":
-            raise QueryError("limit only for list")
+        if op not in ("list", "rank"):
+            raise QueryError("limit only for list and rank")
         try:
             lim = int(q["limit"])
         except (TypeError, ValueError):
@@ -115,6 +153,8 @@ def validate(q):
         if not 1 <= lim <= 500:
             raise QueryError("limit must be 1..500")
         out["limit"] = lim
+    if op == "list" and "island" in out and "limit" not in out:
+        raise QueryError("a list for the whole island needs a number of parcels, e.g. the 20 largest")
     return out
 
 
@@ -132,6 +172,7 @@ def to_sql(q):
         "count": "COUNT(*) AS parcels",
         "total_area": f"SUM(ST_Area({geom})) AS area_m2",
         "breakdown": f"lu_desc, COUNT(*) AS parcels, SUM(ST_Area({geom})) AS area_m2",
+        "rank": f"{q.get('by')}, COUNT(*) AS parcels, SUM(ST_Area({geom})) AS area_m2",
     }[q["op"]]
     where, head = [], ""
     if "planning_area" in q:
@@ -149,11 +190,22 @@ def to_sql(q):
         head = (f"WITH around AS (  -- {n['radius_m']:g} m around {n['station']} station (centre of its exits)\n"
                 f"  SELECT ST_Buffer(geom, {n['radius_m']:g}, 16) AS buffer FROM mrt_stations\n"
                 f"  WHERE station = {_s(n['station'])})\n")
+    if "access" in q:
+        a = q["access"]
+        where.append(f"{'NOT ' if a['cmp'] == 'beyond' else ''}EXISTS (SELECT 1 FROM mrt_stations AS s\n"
+                     f"              WHERE ST_DWithin(mp2025_landuse.geom, s.geom, {a['distance_m']:g}))")
+    if q["op"] == "rank":
+        where.append(f"{q['by']} <> ''  -- a few parcels lie in none")
     sql = f"{head}SELECT {sel}\nFROM mp2025_landuse{', around' if head else ''}  -- EPSG:3414, metres"
     if where:
         sql += "\nWHERE " + "\n  AND ".join(where)
     if q["op"] == "breakdown":
         sql += "\nGROUP BY lu_desc ORDER BY area_m2 DESC"
+    elif q["op"] == "rank":
+        first, then = ("area_m2", "parcels") if q["measure"] == "area" else ("parcels", "area_m2")
+        sql += f"\nGROUP BY {q['by']} ORDER BY {first} DESC, {then} DESC, {q['by']}"
+        if "limit" in q:
+            sql += f"\nLIMIT {q['limit']}"
     elif q["op"] == "list":
         order = {"area_desc": "area_m2 DESC, objectid",
                  "gpr_desc": "gpr_numeric DESC NULLS LAST, objectid"}.get(q.get("sort"), "objectid")
