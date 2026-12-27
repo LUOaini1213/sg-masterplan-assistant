@@ -9,4 +9,4 @@ await build({
   format: "esm", target: "es2022", legalComments: "linked", sourcemap: false,
 });
 await Promise.all([cp("src/index.html", `${out}/index.html`), cp("src/style.css", `${out}/style.css`), cp("node_modules/maplibre-gl/dist/maplibre-gl.css", `${out}/maplibre-gl.css`),
-  cp("public/data", `${out}/data`, { recursive: true, filter: (f) => !f.endsWith("parity.json") })]);
+  cp("public/data", `${out}/data`, { recursive: true, filter: (f) => !/(parity|proj)\.json$/.test(f) })]);

@@ -9,6 +9,8 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from pyproj import Transformer
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
@@ -74,6 +76,9 @@ def main(n=1500, out=ROOT / "web" / "public" / "data" / "parity.json"):
     with ProcessPoolExecutor(4) as ex:
         rows = list(ex.map(answer, asked + list(made_up(int(n))), chunksize=40))
     Path(out).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8", newline="\n")
+    to_degrees, rng = Transformer.from_crs(3414, 4326, always_xy=True), random.Random(1)
+    points = [(rng.uniform(2000, 52000), rng.uniform(20000, 50500)) for _ in range(200)]
+    Path(out).with_name("proj.json").write_text(json.dumps([[x, y, *to_degrees.transform(x, y)] for x, y in points]), encoding="utf-8")
     print(len(rows), "questions,", sum(r["query"]["op"] != "refuse" for r in rows), "answered")
 
 

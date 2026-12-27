@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { circle, clipShape, ringArea, shapeArea, toLonLat, type Ring } from "../src/geo.ts";
 
@@ -26,7 +27,7 @@ test("clipping: inside, outside, across, and a ring that comes in twice", () => 
 });
 
 test("SVY21 to longitude and latitude, against PROJ", () => {
-  for (const [x, y, lon, lat] of JSON.parse(process.env.PROJ_POINTS ?? "[[28001.642,38744.572,103.83333333333333,1.3666666666666667]]")) {
+  for (const [x, y, lon, lat] of JSON.parse(readFileSync(new URL("../public/data/proj.json", import.meta.url), "utf-8"))) {
     const [a, b] = toLonLat(x, y);
     assert.ok(Math.abs(a - lon) < 2e-9 && Math.abs(b - lat) < 2e-9, `${x} ${y}: ${a} ${b} is not ${lon} ${lat}`);
   }
