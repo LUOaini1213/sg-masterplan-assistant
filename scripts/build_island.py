@@ -41,6 +41,8 @@ def main(raw):
     sz = gpd.read_file(f["subzone"]).to_crs(CRS)[["SUBZONE_N", "PLN_AREA_N", "geometry"]]
     lu = gpd.read_file(f["landuse"]).to_crs(CRS).rename(columns={"SHAPE.AREA": "SHAPE_AREA"})
     lu["geometry"], broken = repaired(lu.geometry)
+    specks = lu[lu.geometry.is_empty]  # leftovers of the drawing, smaller than the 1 cm grid can hold
+    lu = lu[~lu.geometry.is_empty].reset_index(drop=True)
     rp = gpd.GeoDataFrame(geometry=lu.representative_point(), crs=CRS)
     for g, col in ((pa, "PLN_AREA_N"), (sz, "SUBZONE_N")):
         j = gpd.sjoin(rp, g[[col, "geometry"]], predicate="within", how="left")
@@ -61,6 +63,8 @@ def main(raw):
         "station_point": "centroid of the station's LTA exit points, MRT and LRT exits together",
         "counts": {"landuse": len(lu), "planning_areas": len(pa), "subzones": len(sz), "mrt_stations": len(st)},
         "broken_shapes_repaired": broken,
+        "specks_left_out": len(specks),
+        "largest_speck_m2": round(float(specks.SHAPE_AREA.max()), 3) if len(specks) else 0,
         "parcels_in_no_planning_area": int((lu.PLN_AREA_N == "").sum()),
         "parcels_in_no_subzone": int((lu.SUBZONE_N == "").sum()),
         "source_sha256": {k: sha256(p) for k, p in f.items()},

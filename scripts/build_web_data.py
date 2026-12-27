@@ -1,0 +1,93 @@
+"""Write what the web page needs, from data/island and from the parser's own rules.
+
+python scripts/build_web_data.py [OUT]     (default web/public/data; made at build time, not kept in the repository)
+
+  rules.json          the word lists and patterns of src/sgmp/parser_rules.py, so that the page reads with the same rules
+  index.json          planning areas, subzones, stations, codes
+  table.json          one row per parcel: code, GPR, subzone, area, distance to the nearest station
+  shapes/<n>.json     the parcels of planning area n: whole centimetres in SVY21, each point as the step from the last
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+os.environ["SGMP_DATA"] = "island"
+from sgmp import dsl, parser_rules as rules, vocab  # noqa: E402
+from sgmp.data import load, station_distance  # noqa: E402
+
+
+def write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False), encoding="utf-8", newline="\n")
+    return path.stat().st_size
+
+
+def ring(coords, x0, y0):
+    """Closed ring to [x, y, dx, dy, ...] in cm, without the last point, which repeats the first."""
+    out, px, py = [], x0, y0
+    for x, y in coords[:-1]:
+        x, y = round(x * 100), round(y * 100)
+        out += [x - px, y - py]
+        px, py = x, y
+    return out
+
+
+def shape(g, x0, y0):
+    parts = g.geoms if g.geom_type == "MultiPolygon" else [g]
+    return [[ring(r.coords, x0, y0) for r in (p.exterior, *p.interiors)] for p in parts]
+
+
+def rule_book():
+    """Everything in parser_rules.py that is data: the page has only the order of the steps."""
+    r = rules
+    return {
+        "UNSAFE": r.UNSAFE, "OUT_OF_SCOPE": r.OUT_OF_SCOPE, "HOMES": r.HOMES, "GPR_CMPS": r.GPR_CMPS, "NUM": r.NUM,
+        "NOT_A_GPR": r.NOT_A_GPR, "CMP_WORDS": r.CMP_WORDS, "UNREADABLE": r.UNREADABLE, "RAIL": r.RAIL, "DISTANCE": r.DISTANCE,
+        "ACCESS": r.ACCESS, "NEAR_ANY": r.NEAR_ANY, "PLACE_KIND": r.PLACE_KIND, "RANK": r.RANK, "ISLAND": r.ISLAND,
+        "NUMBER_WORDS": r.NUMBER_WORDS, "ZONING_WORDS": sorted(r.ZONING_WORDS), "PHRASES": r.PHRASES, "PLAIN": sorted(r.PLAIN),
+        "DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
+        "LAND_USE_CODES": vocab.LAND_USE_CODES,
+    }
+
+
+def main(out=ROOT / "web" / "public" / "data"):
+    out = Path(out)
+    d = load()
+    lu = d["landuse"].assign(dist=station_distance())
+    areas = [*sorted(d["planning_areas"].PLN_AREA_N), ""]
+    region = dict(zip(d["planning_areas"].PLN_AREA_N, d["planning_areas"].REGION_N))
+    subzones = [*sorted(d["subzones"].SUBZONE_N), ""]
+    sz_no = {s: i for i, s in enumerate(subzones)}
+    codes, gprs = vocab.LAND_USE_CODES, sorted(lu.GPR.fillna("").unique())
+    code_no, gpr_no = ({v: i for i, v in enumerate(x)} for x in (codes, gprs))
+    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "m2", "cm")}, 0
+    for n, a in enumerate(areas):
+        p = lu[lu.PLN_AREA_N == a].sort_values("OBJECTID")
+        x0, y0, x1, y1 = (round(v) for v in p.total_bounds)
+        total += write(out / "shapes" / f"{n}.json", {"origin": [x0 * 100, y0 * 100], "parcels": [shape(g, x0 * 100, y0 * 100) for g in p.geometry]})
+        index.append({"name": a, "region": region.get(a, ""), "parcels": len(p), "box": [x0 - 1, y0 - 1, x1 + 1, y1 + 1]})
+        table["id"] += p.OBJECTID.astype(int).tolist()
+        table["code"] += [code_no[c] for c in p.LU_DESC]
+        table["gpr"] += [gpr_no[g] for g in p.GPR.fillna("")]
+        table["subzone"] += [sz_no[s] for s in p.SUBZONE_N]
+        table["m2"] += [round(v, 2) for v in p.AREA_M2]
+        table["cm"] += [round(v * 100) for v in p.dist]
+    st = d["stations"]
+    sizes = {
+        "rules.json": write(out / "rules.json", rule_book()),
+        "index.json": write(out / "index.json", {
+            "areas": index, "subzones": subzones, "codes": codes, "gprs": gprs, "vintage": vocab.DATA_VINTAGE,
+            "subzoneArea": dict(zip(d["subzones"].SUBZONE_N, d["subzones"].PLN_AREA_N)),
+            "stations": [[s, round(g.x, 6), round(g.y, 6)] for s, g in zip(st.STATION, st.geometry)]}),
+        "table.json": write(out / "table.json", table), "shapes": total}
+    for s in json.dumps(rule_book()), :
+        assert not re.search(r"\(\?P<|\(\?i\)|\\A|\\Z", s), "a pattern that JavaScript cannot read"
+    print({k: f"{v / 1e6:.1f} MB" for k, v in sizes.items()}, len(lu), "parcels")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

@@ -7,6 +7,7 @@ Writes eval/expected.json (main set) and eval/heldout_expected.json (held-out se
 import json
 from pathlib import Path
 
+from shapely import STRtree
 from shapely.geometry import Point, shape
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,12 @@ def island():
     from shapely import from_wkb
     d = {n: pq.read_table(ROOT / "data" / "island" / f"{n}.parquet").to_pylist() for n in ("landuse", "mrt_stations")}
     parcels = [(p, from_wkb(p["geometry"])) for p in d["landuse"]]
-    return parcels, {p["STATION"]: from_wkb(p["geometry"]) for p in d["mrt_stations"]}
+    stations = {p["STATION"]: from_wkb(p["geometry"]) for p in d["mrt_stations"]}
+    points = list(stations.values())
+    nearest = STRtree(points).query_nearest([g for _, g in parcels], all_matches=False)[1]
+    for (p, g), i in zip(parcels, nearest):
+        p["nearest_m"] = g.distance(points[i])
+    return parcels, stations
 
 
 def num(v):
@@ -41,6 +47,8 @@ def passes(p, g):
     if "subzone" in g and p["SUBZONE_N"] != g["subzone"]:
         return False
     if "land_use" in g and p["LU_DESC"] not in g["land_use"]:
+        return False
+    if "access" in g and (p["nearest_m"] <= g["access"]["distance_m"]) != (g["access"]["cmp"] == "within"):
         return False
     if "gpr" in g:
         x, c, v = num(p["GPR"]), g["gpr"]["cmp"], g["gpr"]["value"]
@@ -75,6 +83,15 @@ def answer(g, parcels, stations):
         for p, a in rows:
             out[p["LU_DESC"]] = out.get(p["LU_DESC"], 0.0) + a
         return out
+    if op == "rank":
+        col, out = {"planning_area": "PLN_AREA_N", "subzone": "SUBZONE_N"}[g["by"]], {}
+        for p, a in rows:
+            if p[col]:
+                n, s = out.get(p[col], (0, 0.0))
+                out[p[col]] = (n + 1, s + a)
+        k = 1 if g.get("measure", "area") == "area" else 0
+        order = sorted(out, key=lambda c: (-out[c][k], -out[c][1 - k], c))[: g.get("limit")]
+        return [[c, out[c][k]] for c in order]
     if g.get("sort") == "area_desc":
         rows.sort(key=lambda r: (-r[1], r[0]["OBJECTID"]))
     elif g.get("sort") == "gpr_desc":

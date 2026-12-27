@@ -22,6 +22,9 @@ def result_matches(result, expected):
     if expected["op"] == "breakdown":
         got = result.value
         return set(got) == set(exp) and all(close(got[k], exp[k]) for k in exp)
+    if expected["op"] == "rank":
+        got = list(result.value.items())
+        return [k for k, _ in got] == [k for k, _ in exp] and all(close(a, b) for (_, a), (_, b) in zip(got, exp))
     return False
 
 
