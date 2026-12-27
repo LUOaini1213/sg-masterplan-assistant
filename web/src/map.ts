@@ -61,7 +61,7 @@ export class AnswerMap {
         this.map.on("mouseleave", l, () => { this.map.getCanvas().style.cursor = ""; });
       }
       this.map.on("click", "parcels", (e) => void this.tell(e));
-      this.map.on("click", "places", (e) => { const p = e.features?.[0]?.properties; if (p) this.say(e.lngLat, [placeName(p.name), `${ha(p.m2)} ha in ${whole(p.parcels)} parcels`]); });
+      this.map.on("click", "places", (e) => { const p = e.features?.[0]?.properties; if (p) this.say(e.lngLat, [placeName(p.name), p.note ?? `${ha(p.m2)} ha in ${whole(p.parcels)} parcels`]); });
       this.map.on("click", "stations", (e) => { const p = e.features?.[0]?.properties; if (p) this.say(e.lngLat, [`${placeName(p.name)} station`]); });
       ok();
     }));
@@ -107,6 +107,21 @@ export class AnswerMap {
     const step = (i: number) => { const v = (max * i) / 5; return measure === "count" ? whole(v) : ha(v); };
     this.key(max > 0 ? [...(best ? [["", `thick border: the first ${best.size}`] as [string, string]] : []), ["#ffffff", "none"], ...SHADES.map((c, i): [string, string] => [c, `${i ? step(i) : "up"} to ${step(i + 1)}${measure === "count" ? " parcels" : " ha"}`])] : []);
     this.fit(shown.length < all.features.length ? shown : []);
+  }
+
+  /** Planning areas shaded by a share that is lost between the straight line and the walk. */
+  async gaps(lost: Map<string, number>) {
+    const turn = ++this.turn;
+    await this.ready;
+    const all = await this.load<Places>("areas.json");
+    if (turn !== this.turn) return;
+    this.popup?.remove();
+    this.pins.splice(0).forEach((p) => p.remove());
+    for (const s of ["scope", "parcels", "circle", "stations"]) this.set(s, []);
+    const shade = (v?: number) => (v === undefined ? "#ffffff" : SHADES[Math.min(4, Math.floor(v * 10))]);
+    this.set("places", all.features.map((f) => { const n = f.properties.name as string, v = lost.get(n); return { ...f, properties: { name: n, colour: shade(v), first: 0, note: v === undefined ? "Less than 200 ha for homes" : `${Math.round(100 * v)} points fewer on foot than in a straight line` } }; }));
+    this.key([["#ffffff", "less than 200 ha for homes"], ...SHADES.map((c, i): [string, string] => [c, i < 4 ? `${i * 10} to ${i * 10 + 10} points lost on foot` : "40 or more points lost"])]);
+    this.fit([]);
   }
 
   private fit(features: Feature[], more: [number, number][] = []) {

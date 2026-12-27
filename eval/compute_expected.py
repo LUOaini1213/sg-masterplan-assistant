@@ -29,8 +29,9 @@ def island():
     stations = {p["STATION"]: from_wkb(p["geometry"]) for p in d["mrt_stations"]}
     points = list(stations.values())
     nearest = STRtree(points).query_nearest([g for _, g in parcels], all_matches=False)[1]
+    walk = {p["OBJECTID"]: p["WALK_M"] for p in pq.read_table(ROOT / "data" / "island" / "walk.parquet").to_pylist()}
     for (p, g), i in zip(parcels, nearest):
-        p["nearest_m"] = g.distance(points[i])
+        p["nearest_m"], p["walk_m"] = g.distance(points[i]), walk[p["OBJECTID"]]
     return parcels, stations
 
 
@@ -48,7 +49,7 @@ def passes(p, g):
         return False
     if "land_use" in g and p["LU_DESC"] not in g["land_use"]:
         return False
-    if "access" in g and (p["nearest_m"] <= g["access"]["distance_m"]) != (g["access"]["cmp"] == "within"):
+    if "access" in g and (p["walk_m" if g["access"].get("by") == "walk" else "nearest_m"] <= g["access"]["distance_m"]) != (g["access"]["cmp"] == "within"):
         return False
     if "gpr" in g:
         x, c, v = num(p["GPR"]), g["gpr"]["cmp"], g["gpr"]["value"]

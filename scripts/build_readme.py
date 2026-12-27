@@ -36,6 +36,8 @@ def fmt(val, kind):
     if kind == "pct":
         val = val * 100
         return f"{val:.1f}%"
+    if kind == "whole_pct":
+        return f"{val:.0%}"
     if kind == "ha":
         return f"{val / 1e4:,.2f}"
     if kind == "n":
@@ -72,6 +74,21 @@ def same_query(name):
     return f"{sum(norm(o['parsed']) == norm(o['gold']) for o in rows)}/{len(rows)}"
 
 
+UNSEEN = [f"eval_{s}_rules_first_run.json" for s in ("heldout", "island", "island2", "island3")]
+
+
+def unseen(key):
+    """Added up over the first runs of all sets that were written without sight of the parser."""
+    return str(sum(_results(f)[key] for f in UNSEEN))
+
+
+def walk_table(rows):
+    out = ["| Planning area | Land for homes | Near in a straight line | Near on foot |", "|---|---|---|---|"]
+    for r in _results("walk.json")["areas"][:int(rows)]:
+        out.append(f"| {r['area'].title()} | {r['ha']:,} ha | {r['line']:.0%} | {r['walk']:.0%} |")
+    return "\n".join(out)
+
+
 def render(template):
     def sub(m):
         spec = m.group(1).strip()
@@ -79,6 +96,10 @@ def render(template):
             return failures_table(spec.split(":", 1)[1])
         if spec.startswith("mutants:"):
             return mutants_table(spec.split(":", 1)[1])
+        if spec.startswith("unseen:"):
+            return unseen(spec.split(":", 1)[1])
+        if spec.startswith("walk_table:"):
+            return walk_table(spec.split(":", 1)[1])
         if spec.startswith("same_query:"):
             return same_query(spec.split(":", 1)[1])
         path, _, kind = spec.partition("|")

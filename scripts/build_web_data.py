@@ -65,6 +65,11 @@ def exams():
     return {"sets": [{"name": n} | {k: read[f][k] for k in keys} for f, n in sets], "sql": sql}
 
 
+def finding():
+    """How much land for homes is near a station in a straight line and on foot (scripts/compare_walk.py)."""
+    return json.loads((ROOT / "results" / "walk.json").read_text(encoding="utf-8"))
+
+
 def rule_book():
     """Everything in parser_rules.py that is data: the page has only the order of the steps."""
     r = rules
@@ -112,7 +117,7 @@ def main(out=ROOT / "web" / "public" / "data"):
         "table.json": write(out / "table.json", table), "shapes": total,
         "areas.json": write(out / "areas.json", outlines(d["planning_areas"], "PLN_AREA_N", 12)),
         "subzones.json": write(out / "subzones.json", outlines(d["subzones"], "SUBZONE_N", 8)),
-        "tests.json": write(out / "tests.json", exams())}
+        "tests.json": write(out / "tests.json", exams()), "walk.json": write(out / "walk.json", finding())}
     for s in json.dumps(rule_book()), :
         assert not re.search(r"\(\?P<|\(\?i\)|\\A|\\Z", s), "a pattern that JavaScript cannot read"
     print({k: f"{v / 1e6:.1f} MB" for k, v in sizes.items()}, len(lu), "parcels")
@@ -122,5 +127,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--rules"]:  # after a change of the parser alone
         write(ROOT / "web" / "public" / "data" / "rules.json", rule_book())
         write(ROOT / "web" / "public" / "data" / "tests.json", exams())
+        write(ROOT / "web" / "public" / "data" / "walk.json", finding())
     else:
         main(*sys.argv[1:])

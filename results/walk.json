@@ -1,0 +1,186 @@
+{
+ "homes_ha": 14051,
+ "within": {
+  "400": {
+   "centre": 0.3978,
+   "line": 0.448,
+   "walk": 0.3095
+  },
+  "800": {
+   "centre": 0.7774,
+   "line": 0.8012,
+   "walk": 0.609
+  },
+  "1200": {
+   "centre": 0.9135,
+   "line": 0.9214,
+   "walk": 0.813
+  }
+ },
+ "looks_near_ha": 2701,
+ "median_detour": 1.41,
+ "areas": [
+  {
+   "area": "TANGLIN",
+   "ha": 464,
+   "line": 0.9319,
+   "walk": 0.5277
+  },
+  {
+   "area": "SEMBAWANG",
+   "ha": 392,
+   "line": 0.7039,
+   "walk": 0.3886
+  },
+  {
+   "area": "BUKIT TIMAH",
+   "ha": 1108,
+   "line": 0.6756,
+   "walk": 0.3725
+  },
+  {
+   "area": "HOUGANG",
+   "ha": 580,
+   "line": 0.7668,
+   "walk": 0.479
+  },
+  {
+   "area": "YISHUN",
+   "ha": 739,
+   "line": 0.7735,
+   "walk": 0.4893
+  },
+  {
+   "area": "NOVENA",
+   "ha": 480,
+   "line": 0.8396,
+   "walk": 0.578
+  },
+  {
+   "area": "JURONG WEST",
+   "ha": 490,
+   "line": 0.7017,
+   "walk": 0.4432
+  },
+  {
+   "area": "BUKIT BATOK",
+   "ha": 419,
+   "line": 0.7977,
+   "walk": 0.5418
+  },
+  {
+   "area": "BEDOK",
+   "ha": 1059,
+   "line": 0.964,
+   "walk": 0.7165
+  },
+  {
+   "area": "MARINE PARADE",
+   "ha": 246,
+   "line": 0.9809,
+   "walk": 0.7779
+  },
+  {
+   "area": "QUEENSTOWN",
+   "ha": 528,
+   "line": 0.9026,
+   "walk": 0.7011
+  },
+  {
+   "area": "JURONG EAST",
+   "ha": 258,
+   "line": 0.5497,
+   "walk": 0.3859
+  },
+  {
+   "area": "PASIR RIS",
+   "ha": 431,
+   "line": 0.3269,
+   "walk": 0.1696
+  },
+  {
+   "area": "PUNGGOL",
+   "ha": 390,
+   "line": 1.0,
+   "walk": 0.8484
+  },
+  {
+   "area": "ANG MO KIO",
+   "ha": 629,
+   "line": 0.8809,
+   "walk": 0.7322
+  },
+  {
+   "area": "WOODLANDS",
+   "ha": 511,
+   "line": 0.9136,
+   "walk": 0.7754
+  },
+  {
+   "area": "TAMPINES",
+   "ha": 661,
+   "line": 0.8531,
+   "walk": 0.7154
+  },
+  {
+   "area": "SERANGOON",
+   "ha": 555,
+   "line": 0.4446,
+   "walk": 0.3098
+  },
+  {
+   "area": "TOA PAYOH",
+   "ha": 372,
+   "line": 0.8695,
+   "walk": 0.738
+  },
+  {
+   "area": "BUKIT MERAH",
+   "ha": 502,
+   "line": 0.9037,
+   "walk": 0.7943
+  },
+  {
+   "area": "GEYLANG",
+   "ha": 359,
+   "line": 0.9695,
+   "walk": 0.8622
+  },
+  {
+   "area": "BISHAN",
+   "ha": 350,
+   "line": 0.9539,
+   "walk": 0.864
+  },
+  {
+   "area": "CHOA CHU KANG",
+   "ha": 324,
+   "line": 0.9484,
+   "walk": 0.8595
+  },
+  {
+   "area": "BUKIT PANJANG",
+   "ha": 322,
+   "line": 0.9185,
+   "walk": 0.8301
+  },
+  {
+   "area": "CLEMENTI",
+   "ha": 353,
+   "line": 0.4236,
+   "walk": 0.3354
+  },
+  {
+   "area": "KALLANG",
+   "ha": 296,
+   "line": 1.0,
+   "walk": 0.9483
+  },
+  {
+   "area": "SENGKANG",
+   "ha": 416,
+   "line": 1.0,
+   "walk": 0.9534
+  }
+ ]
+}

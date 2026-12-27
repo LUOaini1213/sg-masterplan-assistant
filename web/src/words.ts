@@ -38,7 +38,8 @@ function what(q: Query, noun: string) {
   const kinds = q.land_use ? (q.land_use.length > 4 ? `${noun} of ${q.land_use.length} kinds` : `${and(q.land_use.map((c) => codeName(c).toLowerCase()))} ${noun}`) : noun;
   const gpr = q.gpr ? ` with a plot ratio ${CMP[q.gpr.cmp]} ${q.gpr.value}` : "";
   const near = q.access?.cmp === "within", far = q.access && metres(q.access.distance_m);
-  const reach = !q.access ? "" : `${gpr ? "," : ""} ${near ? "within" : "more than"} ${q.access.by === "walk" ? `a walk of ${far}` : far} ${near ? (q.access.by === "walk" ? "to" : "of") : (q.access.by === "walk" ? "to" : "from")} a station`;
+  const way = q.access?.by === "walk" ? `${/^(8|11 |18 |11\.|18\.)/.test(far as string) ? "an" : "a"} ${far} walk` : far;
+  const reach = !q.access ? "" : `${gpr ? "," : ""} ${near ? "within" : "more than"} ${way} ${near ? "of" : "from"} a station`;
   return kinds + gpr + reach;
 }
 function where(q: Query) {
@@ -51,7 +52,7 @@ function where(q: Query) {
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const count = (n: number, one: string, many = `${one}s`) => `${whole(n)} ${n === 1 ? one : many}`;
 /** Hectares, and square kilometres for large areas. */
-const land = (m2: number) => (m2 >= 1e6 ? `${ha(m2)} ha (${(m2 / 1e6).toLocaleString("en-SG", { maximumFractionDigits: m2 >= 1e8 ? 0 : 1 })} km\u00b2)` : `${ha(m2)} ha`);
+const land = (m2: number) => (m2 >= 1e7 ? `${ha(m2)} ha (${(m2 / 1e6).toLocaleString("en-SG", { maximumFractionDigits: m2 >= 1e8 ? 0 : 1 })} km\u00b2)` : `${ha(m2)} ha`);
 
 /** The answer as [plain, strong, plain] parts of one sentence. */
 export function sentence(a: Answer): [string, string, string] {

@@ -260,6 +260,29 @@ async function writeBrief(area: string, mine: number) {
   await showMap(mix);
 }
 
+/** The finding: land for homes that looks near a station on the map and is far on foot. */
+async function walk() {
+  type W = { homes_ha: number; within: Record<string, { line: number; walk: number }>; looks_near_ha: number; median_detour: number; areas: { area: string; ha: number; line: number; walk: number }[] };
+  const mine = ++turn, box = $("walk"), pc = (v: number) => `${Math.round(100 * v)}%`;
+  let w: W;
+  try { w = await load<W>("walk.json"); } catch { return box.replaceChildren(sayNote("The figures could not be loaded. Please reload the page.")); }
+  if (mine !== turn) return;
+  const near = w.within["800"], key = (cls: string, text: string) => el("span", {}, el("i", { className: cls }), text);
+  box.replaceChildren(el("h2", { textContent: "Near on the map, far on foot" }),
+    el("p", { className: "big" }, "Drawn as a circle, ", el("b", { textContent: pc(near.line) }), " of the land for homes is within 800 m of a station exit. Along streets and paths it is ", el("b", { textContent: pc(near.walk) }), "."),
+    el("p", { textContent: `About ${whole(w.looks_near_ha)} of ${whole(w.homes_ha)} ha look near and are not. Beyond the first 300 m, the walk is typically ${w.median_detour} times the straight line: roads curve, and expressways, canals and private estates have to be walked around.` }),
+    el("h3", { textContent: "Land for homes within 800 m of a station, by planning area" }), el("p", { className: "keys" }, key("foot", "on foot"), key("", "in a straight line")),
+    el("div", { className: "gaps" }, ...w.areas.map((a) => {
+      const line = el("i"), foot = el("b", { className: "foot" }), straight = el("b");
+      line.style.left = pc(a.walk); line.style.width = pc(a.line - a.walk); foot.style.left = pc(a.walk); straight.style.left = pc(a.line);
+      const row = el("button", { type: "button", className: "gap", title: `Open the brief of ${placeName(a.area)}`, ariaLabel: `${placeName(a.area)}: ${pc(a.walk)} on foot, ${pc(a.line)} in a straight line. Open its brief` }, el("span", { textContent: placeName(a.area) }), el("span", { className: "track" }, line, straight, foot), el("span", { className: "n", textContent: `${pc(a.walk)} of ${pc(a.line)}`.replace(" of ", " / ") }));
+      row.onclick = () => { view("brief"); void brief(a.area); };
+      return row;
+    })),
+    el("p", { className: "small", textContent: "Areas with at least 200 ha for homes. Both distances run from the edge of the parcel to the nearest exit. Walks follow OpenStreetMap, which lacks many covered walkways, so the true walk can be shorter. Land is not people: a tower and a bungalow count by their land." }));
+  try { await map!.gaps(new Map(w.areas.map((a) => [a.area, a.line - a.walk]))); } catch { $("legend").textContent = "The map could not be loaded."; }
+}
+
 async function tests() {
   type T = { sets: { name: string; n_answerable: number; n_correct: number; n_refusal_items: number; n_refused: number }[]; sql: { n_queries: number; n_same: number } };
   const box = $("tests");
@@ -277,15 +300,16 @@ async function tests() {
 
 function view(name: string) {
   document.body.dataset.view = name;
-  for (const v of ["ask", "brief", "tests"]) $(v).hidden = v !== name;
+  for (const v of ["ask", "brief", "walk", "tests"]) $(v).hidden = v !== name;
   document.querySelectorAll<HTMLButtonElement>("nav button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
 }
 
 async function route() {
-  const [, kind, value] = location.hash.match(/^#(q|x|brief|tests)=?(.*)$/) ?? [];
+  const [, kind, value] = location.hash.match(/^#(q|x|brief|walk|tests)=?(.*)$/) ?? [];
   let v = value ?? "";
   try { v = decodeURIComponent(v); } catch { /* "50% of land" typed into the address: read it as it is */ }
   if (kind === "brief" && plan.names.areas.has(v)) { view("brief"); return brief(v, false); }
+  if (kind === "walk") { view("walk"); return walk(); }
   if (kind === "tests") { view("tests"); return tests(); }
   view("ask");
   if (kind === "x") {
@@ -323,6 +347,7 @@ async function start() {
     const v = b.dataset.view!;
     view(v);
     if (v === "brief") void brief(last?.query.planning_area ?? "PUNGGOL");
+    else if (v === "walk") { history.pushState(null, "", "#walk"); void walk(); }
     else if (v === "tests") { history.pushState(null, "", "#tests"); void tests(); } else { history.pushState(null, "", lastAsked || "#"); void route(); }
   }; });
   addEventListener("popstate", () => void route());

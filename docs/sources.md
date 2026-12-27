@@ -53,7 +53,8 @@ Metadata API: `https://api-production.data.gov.sg/v2/public/api/datasets/<id>/me
   a field dictionary on data.gov.sg; the metadata API lists the attributes without
   descriptions.
 - Station points are the centroid of each station's exits, not an official station
-  location. Interchange stations with exits far apart may be off by tens of metres.
+  location. Half of the exits lie within 63 m of that point and 95% within 181 m; the furthest is 320 m
+  away. Woodlands, for example, has exits on both sides of a large interchange.
 - I did not check this data against URA's own Master Plan viewer. The layer is described
   as "indicative"; it is not a legal zoning record.
 - The extract is cut by each parcel's representative point. Parcels that straddle the
@@ -65,3 +66,17 @@ Downloaded again on 2026-12-27 from the same four datasets and built with `scrip
 SHA-256 of each file is in `data/island/MANIFEST.json`. The land-use layer and the 2025 planning areas are
 used whole. Changes made to the data: broken shapes repaired, coordinates to 1 cm in SVY21, new stations named (the
 exit file has only codes such as CC30 for them), MRT and LRT exits of one station taken together.
+
+## Walking distances (`data/island/walk.parquet`)
+
+Metres on foot from the edge of every parcel to the nearest station exit, made by `scripts/build_walk.py` from the
+walking network of [sg-bus-network-monitor](https://github.com/LUOaini1213/sg-bus-network-monitor) (OpenStreetMap,
+BBBike extract of 20 September 2026: 632,015 points) and the station exits above. A parcel is served by any path
+within 40 m of its edge; 3,026 parcels have none that close and start from the nearest path. No parcel is out of reach.
+
+- **Check:** for all parcels the walk is at least as long as the straight line to the nearest exit
+  (`scripts/compare_walk.py`, which also writes `results/walk.json`).
+- **Limit:** OpenStreetMap lacks many covered walkways and paths through void decks, so the true walk can be shorter.
+  Fences and gates that are not mapped would make it longer.
+- **Licence:** © OpenStreetMap contributors. This file is a database derived from OpenStreetMap and is available under the
+  [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not under the MIT licence of the code.

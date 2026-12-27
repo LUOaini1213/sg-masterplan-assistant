@@ -8,6 +8,9 @@ number may be made up. URA tried GPT-4 on planning questions in 2023 and found t
 **Idea.** Let words choose the query and let the plan data give the number. Show how the question was read, so
 that the person can correct it, and say no when the data cannot answer.
 
+**A first finding.** On the plan, 80% of the land for homes lies within 800 m of a station exit in a straight line. Along streets
+and paths it is 61%. About 2,700 ha look near and are not. In Tanglin the share falls from 93% to 53%.
+
 **Users, assumed and not yet interviewed**
 
 | Who | Wants | Has now |
@@ -26,7 +29,7 @@ that the person can correct it, and say no when the data cannot answer.
 | Show the query in SQL and the source of the data | Done |
 | Work on a phone, without a login or an installation | Done |
 | One page about a planning area, to print | Done |
-| Walking distance instead of a straight line | Not yet |
+| Walking distance as well as a straight line | Done |
 | Compare two editions of the plan | Not yet |
 
 **What it does not do.** Prices, homes, people, future changes, and what stands on the land today.
@@ -35,8 +38,8 @@ that the person can correct it, and say no when the data cannot answer.
 
 | Measure | Target | Now |
 |---|---|---|
-| Unseen questions answered rightly at the first try | 85% | 35 of 40, then 27 of 36 on harder ones |
-| Questions it should refuse and does | 95% | 23 of 24 |
+| Unseen questions answered rightly at the first try | 85% | @@RIGHT@@ |
+| Questions it should refuse and does | 95% | @@REFUSED@@ |
 | A wrong reading noticed by the user | 90% | Not measured: needs people |
 | Time to a figure, against GIS software | Half | Not measured: needs people |
 

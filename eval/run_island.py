@@ -1,6 +1,6 @@
-"""The third and fourth question sets: the whole island, written without sight of the parser, asked once.
+"""The third, fourth and fifth question sets: the whole island, written without sight of the parser, asked once.
 
-python eval/run_island.py [--set island2] [--out NAME]     writes results/NAME.json (default eval_<set>_rules)
+python eval/run_island.py [--set island2 | island3] [--out NAME]     writes results/NAME.json (default eval_<set>_rules)
 
 The answer key comes from compute_expected.py (plain shapely, none of this tool's code).
 """
@@ -23,7 +23,7 @@ from sgmp.scoring import AREA_RTOL, score_item, summarise  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=["island", "island2"], default="island")
+    ap.add_argument("--set", choices=["island", "island2", "island3"], default="island")
     ap.add_argument("--out")
     a = ap.parse_args()
     a.out = a.out or f"eval_{a.set}_rules"
