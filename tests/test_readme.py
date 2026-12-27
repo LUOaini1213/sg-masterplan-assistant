@@ -8,7 +8,8 @@ import build_readme
 
 # Numbers allowed to appear literally in the template (not results): dataset vintages,
 # licence version, CRS code, fixed design parameters, and counts of UX tasks.
-ALLOWED_STATIC = {"2019", "2025", "2026", "1.0", "3414", "400", "50", "2000", "3", "1", "2"}
+ALLOWED_STATIC = {"2019", "2025", "2026", "1.0", "3414", "400", "50", "2000", "3", "1", "2",
+                  "800", "200"}  # the distance and the smallest area of scripts/compare_walk.py
 
 
 def _static_text(template):
@@ -37,6 +38,9 @@ def test_every_placeholder_resolves_to_a_results_file():
     specs = build_readme.PLACEHOLDER.findall(tpl)
     assert specs
     for s in specs:
+        if s.startswith(("unseen:", "walk_table:")):  # over several files, or a table of one
+            assert build_readme.render("{{%s}}" % s)
+            continue
         name = s.split(":", 1)[1] if s.startswith(("failures:", "mutants:", "same_query:")) else s.split(":", 1)[0]
         assert (ROOT / "results" / name.split("|")[0]).exists(), s
 

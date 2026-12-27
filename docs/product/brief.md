@@ -38,8 +38,9 @@ and paths it is 61%. About 2,700 ha look near and are not. In Tanglin the share 
 
 | Measure | Target | Now |
 |---|---|---|
-| Unseen questions answered rightly at the first try | 85% | @@RIGHT@@ |
-| Questions it should refuse and does | 95% | @@REFUSED@@ |
+| Unseen questions answered rightly at the first try | 85% | 112 of 140 (80%), four sets |
+| Questions it should refuse and does | 95% | 42 of 46 (91%) |
+| A wrong answer comes with a warning | 100% | 8 of 8 on the last set |
 | A wrong reading noticed by the user | 90% | Not measured: needs people |
 | Time to a figure, against GIS software | Half | Not measured: needs people |
 

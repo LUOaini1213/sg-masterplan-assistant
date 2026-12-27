@@ -95,16 +95,21 @@ def test_words_that_were_not_used_are_named():
     assert "heliport" in res.warnings[0] and not ask("how much park land is there in Changi?")[0].warnings
 
 
-def test_the_stored_exam_still_scores_the_same():
+@pytest.fixture(scope="module")
+def key_data():
+    return compute_expected.island()
+
+
+@pytest.mark.parametrize("exam", ["island", "island2", "island3"])
+def test_the_stored_exam_still_scores_the_same(exam, key_data):
     """The first run cannot be repeated, but its stored queries can be scored again."""
-    parcels, stations = compute_expected.island()
-    for name in ("eval_island_rules_first_run", "eval_island_rules"):
+    asked = [json.loads(x) for x in (ROOT / "eval" / f"{exam}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
+    keys = {a["id"]: {} if a["gold"]["op"] == "refuse" else {"op": a["gold"]["op"], "answer": compute_expected.answer(a["gold"], *key_data)} for a in asked}
+    for name in (f"eval_{exam}_rules_first_run", f"eval_{exam}_rules"):
         res = json.loads((ROOT / "results" / f"{name}.json").read_text(encoding="utf-8"))
-        asked = [json.loads(x) for x in (ROOT / "eval" / "island_questions.jsonl").read_text(encoding="utf-8").splitlines()]
         assert [(o["id"], o["question"]) for o in res["outcomes"]] == [(a["id"], a["question"]) for a in asked]
-        for o, a in zip(res["outcomes"], asked):
-            key = {} if o["refuse"] else {"op": a["gold"]["op"], "answer": compute_expected.answer(a["gold"], parcels, stations)}
-            assert score_item({"refuse": o["refuse"]}, key, o["parsed"])[0] == o["outcome"]
+        for o in res["outcomes"]:
+            assert score_item({"refuse": o["refuse"]}, keys[o["id"]], o["parsed"])[0] == o["outcome"]
         s = summarise(res["outcomes"])
         assert {k: res[k] for k in s} == s
     assert [o["id"] for o in res["outcomes"] if parse(o["question"]) != o["parsed"]] == []
@@ -251,3 +256,53 @@ def test_the_walk_is_longer_than_the_line():
     assert walk.notna().all() and (walk > line - 350).all()
     far = line > 500
     assert 1.2 < (walk[far] / line[far]).median() < 1.6 and (walk[far] < line[far]).mean() < 0.03
+
+
+@pytest.mark.parametrize("question, query", [
+    ("land use mix within 1,200 m of Woodlands MRT", {"op": "breakdown", "near": {"station": "WOODLANDS", "radius_m": 1200.0}}),
+    ("residential parcels above GPR 3 in Bishan", {"op": "list", "planning_area": "BISHAN", "land_use": R, "gpr": {"cmp": ">", "value": 3.0}}),
+    ("GPR 3+ parcels in Bishan", {"op": "list", "planning_area": "BISHAN", "gpr": {"cmp": ">=", "value": 3.0}}),
+    ("gpr 3 parcels in Bishan", {"op": "list", "planning_area": "BISHAN", "gpr": {"cmp": "=", "value": 3.0}}),
+    ("which planning area is the largest", {"op": "rank", "by": "planning_area", "measure": "area", "island": True}),
+    ("residential land by subzone in Bedok", {"op": "rank", "by": "subzone", "measure": "area", "planning_area": "BEDOK", "land_use": R}),
+    ("hotels near Orchard", {"op": "list", "land_use": ["HOTEL"], "near": {"station": "ORCHARD", "radius_m": 400.0}}),
+    ("parks no more than 500 m from Bishan MRT", {"op": "list", "land_use": ["PARK"], "near": {"station": "BISHAN", "radius_m": 500.0}}),
+    ("How many km2 of residential land in AMK", {"op": "total_area", "planning_area": "ANG MO KIO", "land_use": R}),
+    ("residential land in Singapore within a five-minute walk of an MRT station, in ha",
+     {"op": "total_area", "island": True, "land_use": R, "access": {"cmp": "within", "distance_m": 400.0, "by": "walk"}}),
+    ("commercial plots within half a kilometre of Paya Lebar MRT in Geylang",
+     {"op": "list", "planning_area": "GEYLANG", "land_use": ["COMMERCIAL"], "near": {"station": "PAYA LEBAR", "radius_m": 500.0}}),
+])
+def test_wordings_that_a_review_found_misread(question, query):
+    assert parse(question) == query
+
+
+@pytest.mark.parametrize("question, why", [
+    ("parks more than 500 m from Bishan MRT", "beyond a distance from one station"), ("parks away from Bishan MRT", "beyond a distance from one station"),
+    ("which planning area has no residential land", "negated"), ("which planning area has the largest park", "one large parcel or much land"),
+    ("which planning area has the highest residential plot ratio", "not by plot ratio"), ("places with more parks than Bedok", "comparison"),
+    ("How much industrial land did Woodlands have in 2019?", "other years"), ("Is 238 Orchard Road residential?", "addresses"),
+    ("what does white site mean", "Written Statement"), ("which station has the most residential land within 400 m", "stations cannot be compared"),
+    ("residential parcels in Queenstwon", "Did you mean Queenstown?"), ("residential parcels above 3 in Bishan", "comparison"),
+    ("land use mix of each planning area", "one place at a time"),
+    ("parcels in Bedok with GPR below 5 and over 3", "one threshold"), ("Which hotels in Orchard are taller than 20 storeys?", "out of scope"),
+])
+def test_questions_that_are_now_refused_with_their_own_reason(question, why):
+    q = parse(question)
+    assert q["op"] == "refuse" and why in q["reason"]
+
+
+def test_numbers_that_were_not_used_are_named():
+    q = "the 5 largest residential parcels in Bedok 7, gpr above 2.8"
+    assert parse(q)["limit"] == 5 and unread(q, parse(q)) == ["7"]
+    q = "land use mix within 1.2 km of Woodlands MRT under Master Plan 2025"
+    assert unread(q, parse(q)) == []
+
+
+def test_the_warnings_of_the_last_question_set():
+    """Stored with the parser of the first run: every wrong answer named the words it had not used."""
+    w = json.loads((ROOT / "results" / "island3_warnings_first_run.json").read_text(encoding="utf-8"))
+    first = json.loads((ROOT / "results" / "eval_island3_rules_first_run.json").read_text(encoding="utf-8"))
+    wrong = {o["id"] for o in first["failures"] if o["parsed"]["op"] != "refuse"}
+    assert len(wrong) == w["wrong"] == w["wrong_and_warned"] and wrong <= set(w["words"])
+    assert w["right_and_warned"] == len(set(w["words"]) - wrong)

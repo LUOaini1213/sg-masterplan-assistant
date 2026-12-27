@@ -18,6 +18,8 @@ table, and the query it ran so the planner can check it.
   {{sql_duckdb.json:n_queries}} queries gave the tool's own answer.
 - **A warning for wrong readings:** a small AI model on a laptop read {{second_reader.json:n}} of the unseen questions as well. Where the two
   agreed ({{second_reader.json:agree}} questions), all {{second_reader.json:agree_right}} answers were right. All {{second_reader.json:rules_wrong_and_flagged}} mistakes of the rules were among the {{second_reader.json:differ}} where they differed.
+- **Wrong answers do not come silently:** on the last set of {{eval_island3_rules_first_run.json:n_answerable}} + {{eval_island3_rules_first_run.json:n_refusal_items}} questions, all {{island3_warnings_first_run.json:wrong}} wrong answers came with a note that
+  named the words it had not used. So did {{island3_warnings_first_run.json:right_and_warned}} right ones.
 - **Limits:** small question sets; words outside the fixed vocabulary are not understood (the answer
   names them); no test with planners yet.
 
@@ -166,7 +168,7 @@ Five question sets:
   parser was committed (`a06991d`).
 - **Everyday set** (`eval/island3_questions.jsonl`): {{eval_island3_rules.json:n_answerable}} answerable + {{eval_island3_rules.json:n_refusal_items}} refusal questions with walking
   distances, thousands separators, abbreviations and near-miss refusals, made the same way. It followed a review that tried
-  220 questions and found silent misreadings ("more than 500 m from Bishan MRT" was answered as "within"). The parser
+  more than two hundred questions and found silent misreadings (`more than 500 m from Bishan MRT` was answered as "within"). The parser
   with those fixes was committed first (`27970da`).
 
 | Parser | Set | Execution accuracy | Correct | Same query as key | False refusals | Refusal rate | Median s / question |

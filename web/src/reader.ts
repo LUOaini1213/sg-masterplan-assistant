@@ -43,7 +43,10 @@ export class Reader {
   constructor(rules: Rules, names: Names) { this.r = rules; this.names = names; }
 
   /** Other spellings of the same question: "1,200 m", "above GPR 3", "AMK". */
-  private tidy(question: string) { return this.r.TIDY.reduce((s, [p, by]) => cut(p, s, by.replace(/\\(\d)/g, "$$$1")), question.toLowerCase()); }
+  private tidy(question: string) {
+    const s = this.r.TIDY.reduce((s, [p, by]) => cut(p, s, by.replace(/\\(\d)/g, "$$$1")), question.toLowerCase());
+    return s.replace(new RegExp(`\\b(${Object.keys(this.r.NUMBER_WORDS).join("|")})(?=[\\s-]min)`, "g"), (w) => this.r.NUMBER_WORDS[w]);
+  }
 
   private digits(s: string) {
     return s.replace(new RegExp(`\\b(${Object.keys(this.r.NUMBER_WORDS).join("|")})\\b`, "g"), (w) => this.r.NUMBER_WORDS[w]);
@@ -173,10 +176,10 @@ export class Reader {
     } else if (has(`\\b${r.RAIL}\\b`, body)) return refuse("no MRT or LRT station of that name is in the data");
     else if (has("\\b(within|radius|around|walk\\w*)\\b", rest) && has(r.DISTANCE, rest)) return refuse("a distance is measured from an MRT or LRT station: please name one");
     sz ??= this.find(t, [...subzones].filter((s) => s.endsWith(" SUBZONE")));
-    const pa = this.find(t, areas);
+    const pa = this.find(st ? t.replace(new RegExp(`\\b${esc(norm(st))}\\b`), " ") : t, areas);
     const bare = st ? undefined : this.find(t, subzones);
     if (!sz && pa && bare && bare.length > pa.length && norm(bare).includes(norm(pa))) sz = bare;
-    if (pa && !sz && !(st && norm(st).includes(norm(pa)))) q.planning_area = pa;
+    if (pa && !sz) q.planning_area = pa;
     if (sz) q.subzone = sz;
     else if (bare && !q.planning_area) q.subzone = bare;
     const placed = () => q.near || q.planning_area || q.subzone;
@@ -224,8 +227,10 @@ export class Reader {
         q.measure = "area";
       } else q.measure = counted || !sized ? "count" : "area";
       const top = nums.match(new RegExp(`(?<![\\d.])\\b(\\d+)\\s+(?:of\\s+(?:its|the|all)\\s+)*${r.PLACE_KIND}\\b`));
-      if (top) q.limit = Number(top[1]);
-    } else if (has("\\b(breakdown|mix|composition|split|by land use|by zoning)\\b", t)) q.op = "breakdown";
+      const first = top ?? nums.match(/\btop\s+(\d+)\b/);
+      if (first) q.limit = Number(first[1]);
+      else if (has("\\bsingle (?:one|planning area|subzone)\\b", named)) q.limit = 1;
+    } else if (has("\\b(breakdown|mix|composition|split|divided|distribution|by land use|by zoning|(?:what|which) land uses)\\b", t)) q.op = "breakdown";
     else if (has("\\b(sqm|m2|square met\\w*|ha|hectares?)\\b", t)) q.op = "total_area";
     else if (has("\\b(how many|number of|count|no\\.? of)\\b", t)) q.op = "count";
     else if (has("\\b(how much|total|area of|land area|how big)\\b", t)) q.op = "total_area";
@@ -233,7 +238,7 @@ export class Reader {
       if (has("\\b(largest|biggest)\\b", t)) q.sort = "area_desc";
       else if (has("\\bhighest (gpr|plot ratio)|\\btop\\b.*\\bby (gpr|plot ratio)\\b", t)) q.sort = "gpr_desc";
       const free = cut(r.DISTANCE, q.gpr ? cut(`\\b(?:gpr|plot ratio)\\b(?:(?!\\btop\\b).){0,40}?${r.NUM}`, nums) : nums);
-      const rows = free.match(/(?<![\d.])\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b/) ?? free.match(/\b(?:top|first|largest|biggest)\s+(\d+)\b/)
+      const rows = free.match(/(?<![\d.])\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots|with the (?:largest|biggest|highest))\b/) ?? free.match(/\b(?:top|first|largest|biggest)\s+(\d+)\b/)
         ?? free.match(/(?<![\d.])\b(\d+)\s+(?:[a-z&]+\s+){1,3}?(?:parcels|plots|sites)\b/);
       if (rows) q.limit = Number(rows[1]);
       else if (q.island && q.sort && !has("\\b(parcels|plots|sites|parks|hotels|schools)\\b", nums)) q.limit = 1;

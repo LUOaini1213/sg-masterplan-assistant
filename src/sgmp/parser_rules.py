@@ -18,7 +18,7 @@ OUT_OF_SCOPE = [
     r"\bprices?\b", r"\bpsf\b", r"\bcosts?\b", r"\brents?\b", r"\bown(s|er|ers|ership)?\b",
     r"\bpopulation\b", r"\bresidents\b", r"\bweather\b", r"\btraffic\b", r"\bforecast\b",
     r"\bwill\b", r"\bnext master plan\b", r"\b20[3-9]\d\b", r"\btenants?\b", r"\bvaluation\b",
-    r"\btransactions?\b", r"\bbuilding heights?\b", r"\bpeople\b", r"\blive\b",
+    r"\btransactions?\b", r"\bworth\b", r"\bvalued?\b", r"\b(?:building )?heights?\b", r"\b(?:tall|taller|tallest|storeys|floors)\b|\b\d+ storey\b", r"\bpeople\b", r"\blive\b",
     r"\bhouseholds?\b", r"\bper (person|capita|resident|head|household)\b",
 ]
 HOMES = r"\b(hdb|homes|flats|houses|apartments|condos?|condominiums?|dwellings?|(?:housing|dwelling|residential) units?)\b"
@@ -42,6 +42,7 @@ _SIDE = (r"(at least|at most|no less than|no more than|up to|above|over|more tha
 TIDY = [
     (r"(\d),(?=\d{3}(?!\d))", r"\1"),                                                       # 1,200 m
     (r"m\u00b2", "m2"), (r"\bsquare kilomet(?:re|er)s?\b|\bsq\.? ?km\b|\bkm2\b", "hectares"),
+    (r"\bhalf an? (?:km|kilomet(?:re|er))\b", "500 m"), (r"\b(?:a|one) (?:km|kilomet(?:re|er))\b", "1 km"),
     (r"\bamk\b", "ang mo kio"), (r"\bcck\b", "choa chu kang"), (r"\btpy\b", "toa payoh"),
     (NUM + r"\s*\+\s*(gpr|plot ratio)\b", r"\2 at least \1"),                                # 3+ GPR
     (r"\b(gpr|plot ratio)\s+(?:of\s+)?" + NUM + r"\s*(?:\+|(?:and|or)\s+up(?:wards?)?\b)", r"\1 at least \2"),
@@ -138,14 +139,14 @@ PLAIN = set("""a about all altogether an and any are area areas around as at ava
     higher lower greater exactly equal gross planning marked designated classed currently now include including altogether sum
     planning subzones town towns district districts rank compare most nearest closest any away further farther than island singapore
     wide whole entire throughout country walk train rail measured minute minutes foot lie lies lying contain contains
-    combined overall only just every first types type kinds kind different every walk walking course courses master plan place places space across whole distance radius minimum min""".split())
+    combined overall only just every first types type kinds kind different every walk walking like see kindly pls say amount broken make makes take takes singapores single one divided among give inside fall falls course courses master plan place places space across whole distance radius minimum min""".split())
 
 
 def tidy(question):
     text = question.lower()
     for p, by in TIDY:
         text = re.sub(p, by, text)
-    return text
+    return re.sub(r"\b(" + "|".join(NUMBER_WORDS) + r")(?=[\s-]min)", lambda m: NUMBER_WORDS[m.group(1)], text)  # a five-minute walk
 
 
 def digits(text):
@@ -313,11 +314,11 @@ def parse(question):
     elif re.search(r"\b(within|radius|around|walk\w*)\b", rest) and re.search(DISTANCE, rest):
         return refuse("a distance is measured from an MRT or LRT station: please name one")
     sz = sz or _find_name(t, {s for s in szs if s.endswith(" SUBZONE")})
-    pa = _find_name(t, pas)
+    pa = _find_name(re.sub(r"\b" + re.escape(norm(st)) + r"\b", " ", t, count=1) if st else t, pas)  # Paya Lebar is a station and an area
     bare = None if st else _find_name(t, szs)
     if not sz and pa and bare and len(bare) > len(pa) and norm(pa) in norm(bare):
         sz = bare  # e.g. "Bishan East" is a subzone, not the Bishan planning area
-    if pa and not sz and not (st and norm(pa) in norm(st)):
+    if pa and not sz:
         q["planning_area"] = pa
     if sz:
         q["subzone"] = sz
@@ -396,14 +397,17 @@ def parse(question):
         else:
             q["measure"] = "count" if counted or not sized else "area"
         m = re.search(r"(?<![\d.])\b(\d+)\s+(?:of\s+(?:its|the|all)\s+)*" + PLACE_KIND + r"\b", nums)
+        m = m or re.search(r"\btop\s+(\d+)\b", nums)
         if m:
             q["limit"] = int(m.group(1))
+        elif re.search(r"\bsingle (?:one|planning area|subzone)\b", named):
+            q["limit"] = 1
         try:
             return validate(q)
         except QueryError as e:
             return refuse(str(e))
     units = r"\b(sqm|m2|square met\w*|ha|hectares?)\b"
-    if re.search(r"\b(breakdown|mix|composition|split|by land use|by zoning)\b", t):
+    if re.search(r"\b(breakdown|mix|composition|split|divided|distribution|by land use|by zoning|(?:what|which) land uses)\b", t):
         q["op"] = "breakdown"
     elif re.search(units, t):
         q["op"] = "total_area"
@@ -419,7 +423,7 @@ def parse(question):
             q["sort"] = "gpr_desc"
         # the figures of a distance or a plot ratio are not a number of rows
         free = re.sub(DISTANCE, " ", re.sub(r"\b(?:gpr|plot ratio)\b(?:(?!\btop\b).){0,40}?" + NUM, " ", nums) if "gpr" in q else nums)
-        m = re.search(r"(?<![\d.])\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b", free) or \
+        m = re.search(r"(?<![\d.])\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots|with the (?:largest|biggest|highest))\b", free) or \
             re.search(r"\b(?:top|first|largest|biggest)\s+(\d+)\b", free)
         if not m:  # "any 15 hotel plots"
             m = re.search(r"(?<![\d.])\b(\d+)\s+(?:[a-z&]+\s+){1,3}?(?:parcels|plots|sites)\b", free)

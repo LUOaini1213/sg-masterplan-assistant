@@ -58,7 +58,7 @@ def outlines(g, name, tolerance):
 def exams():
     """The first run of every question set, for the page that says how the tool was tested."""
     sets = [("eval_main_rules_first_run", "Two areas, known while the tool was built"), ("eval_heldout_rules_first_run", "Two areas, unseen"),
-            ("eval_island_rules_first_run", "Whole island, unseen"), ("eval_island2_rules_first_run", "Rankings, distances and totals, unseen")]
+            ("eval_island_rules_first_run", "Whole island, unseen"), ("eval_island2_rules_first_run", "Rankings, distances and totals, unseen"), ("eval_island3_rules_first_run", "Everyday wording and walks, unseen")]
     keys = ("n_answerable", "n_correct", "n_refusal_items", "n_refused")
     read = {f: json.loads((ROOT / "results" / f"{f}.json").read_text(encoding="utf-8")) for f, _ in sets}
     sql = json.loads((ROOT / "results" / "sql_duckdb.json").read_text(encoding="utf-8"))

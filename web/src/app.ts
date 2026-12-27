@@ -293,9 +293,9 @@ async function tests() {
     table(["Questions", "Right", "Rightly refused"], t.sets.map((s) => [s.name, `${s.n_correct} of ${s.n_answerable}`, `${s.n_refused} of ${s.n_refusal_items}`]), [1, 2]),
     el("p", { className: "note", textContent: "The unseen sets were written by an AI model that was not allowed to see the program. Planners have not tried the tool yet." }),
     el("h3", { textContent: "Why the numbers can be trusted once the question is read correctly" }),
-    el("ul", {}, ...[`The SQL shown for ${t.sql.n_queries} questions was run in a spatial database: ${t.sql.n_same} gave the same answer.`, "This page and the Python tool are asked the same 1,674 questions on every change. They must agree on the reading, the SQL and the answer.", "No AI model writes the answer. The page turns words into a checked query, and the plan data give the number."].map((x) => el("li", { textContent: x }))),
+    el("ul", {}, ...[`The SQL shown for ${t.sql.n_queries} questions was run in a spatial database: ${t.sql.n_same} gave the same answer.`, "This page and the Python tool are asked the same 1,700 questions and more on every change. They must agree on the reading, the SQL and the answer.", "No AI model writes the answer. The page turns words into a checked query, and the plan data give the number."].map((x) => el("li", { textContent: x }))),
     el("h3", { textContent: "What it gets wrong" }),
-    el("ul", {}, ...["Unusual wording can be misread. That is why the page shows how it read the question and lets you change it.", "It knows zoning, plot ratio, area and distance to stations. It does not know prices, homes, people or future changes, and says so.", "Walks follow OpenStreetMap, which lacks many covered walkways. The true walk can be shorter."].map((x) => el("li", { textContent: x }))));
+    el("ul", {}, ...["Unusual wording can be misread. The page then names the words it did not use, shows how it read the question and lets you change it. In the last set this happened for all 8 wrong answers.", "It knows zoning, plot ratio, area and distance to stations. It does not know prices, homes, people or future changes, and says so.", "Walks follow OpenStreetMap, which lacks many covered walkways. The true walk can be shorter."].map((x) => el("li", { textContent: x }))));
 }
 
 function view(name: string) {
@@ -331,6 +331,8 @@ async function start() {
     if (!map) { waiting = true; return say([el("p", { textContent: "Loading the plan. Your question is next\u2026" })]); }
     void ask($<HTMLInputElement>("question").value).then(() => $("answer").focus({ preventScroll: innerWidth > 860 }));
   });
+  const early = new URLSearchParams(location.search).get("q");                                          // sent before this script had arrived
+  if (early !== null) history.replaceState(null, "", `${location.pathname}#q=${encodeURIComponent(early)}`);
   const opened = await Plan.open(load);
   plan = opened.plan;
   reader = new Reader(opened.rules, plan.names);

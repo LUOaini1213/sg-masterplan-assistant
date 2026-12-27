@@ -154,6 +154,12 @@ def test_a_question_typed_while_the_data_come_in(page, site):
     assert "hotel parcels in Orchard" in page.inner_text("#answer .big") and page.input_value("#question").startswith("how many hotel")
 
 
+def test_a_question_sent_before_the_script_is_there(page, site):
+    page.goto(f"{site}?q=how+many+hotel+parcels+are+in+Orchard%3F")
+    page.wait_for_selector("#answer .big")
+    assert "hotel parcels in Orchard" in page.inner_text("#answer .big") and "?" not in page.url.split("#")[0]
+
+
 def test_the_top_five_leave_the_others_in_view(page, site):
     ask(page, site, "top 5 planning areas by residential land")
     page.wait_for_function("document.querySelector('#legend').innerText.includes('thick border')")
@@ -210,7 +216,17 @@ def test_walking_is_shown_beside_the_straight_line(page, site):
     page.goto("about:blank")
     walk = ask(page, site, "residential land in Tanglin within a 10-minute walk of an MRT station, in ha")
     ha = lambda s: float(s.split("There are ")[1].split(" ha")[0].replace(",", ""))
-    assert "a walk of 800 m" in walk and ha(walk) < 0.7 * ha(line)
+    assert "within an 800 m walk of a station" in walk and ha(walk) < 0.7 * ha(line)
+
+
+def test_the_view_on_walking(page, site):
+    page.goto(f"{site}#walk")
+    page.wait_for_selector("#walk .gap")
+    assert "80%" in page.inner_text("#walk .big") and "61%" in page.inner_text("#walk .big")
+    page.wait_for_function("document.querySelector('#legend').innerText.includes('points lost')")
+    page.click("#walk .gap >> nth=0")
+    page.wait_for_selector("#brief h2")
+    assert page.inner_text("#brief h2") == "Tanglin at a glance" and "53%" in page.inner_text("#brief .tiles")
 
 
 def test_failed_files_leave_a_message(page, site):
@@ -247,10 +263,10 @@ def test_going_back(page, site):
 
 @pytest.mark.parametrize("page", [360], indirect=True)
 def test_a_phone(page, site):
-    for h in ("#q=" + quote("20 largest white sites in Singapore"), "#brief=BEDOK", "#tests"):
+    for h in ("#walk", "#q=" + quote("20 largest white sites in Singapore"), "#brief=BEDOK", "#tests"):
         page.goto(site + h)
         page.reload()
-        page.wait_for_selector("#answer .big, #brief h2, #tests h2")
+        page.wait_for_selector("#answer .big, #brief h2, #walk h2, #tests h2")
         assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), h
     page.goto(site + "#q=" + quote("parks in Bedok"))
     page.wait_for_selector("#answer .big")
