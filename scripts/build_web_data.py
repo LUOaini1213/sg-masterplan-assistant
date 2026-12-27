@@ -8,6 +8,7 @@ python scripts/build_web_data.py [OUT]     (default web/public/data; made at bui
   shapes/<n>.json     the parcels of planning area n: whole centimetres in SVY21, each point as the step from the last
 """
 import json
+import math
 import os
 import re
 import sys
@@ -64,7 +65,7 @@ def main(out=ROOT / "web" / "public" / "data"):
     sz_no = {s: i for i, s in enumerate(subzones)}
     codes, gprs = vocab.LAND_USE_CODES, sorted(lu.GPR.fillna("").unique())
     code_no, gpr_no = ({v: i for i, v in enumerate(x)} for x in (codes, gprs))
-    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "m2", "cm")}, 0
+    index, table, total = [], {k: [] for k in ("id", "code", "gpr", "subzone", "half_cm2", "cm")}, 0
     for n, a in enumerate(areas):
         p = lu[lu.PLN_AREA_N == a].sort_values("OBJECTID")
         x0, y0, x1, y1 = (round(v) for v in p.total_bounds)
@@ -74,8 +75,8 @@ def main(out=ROOT / "web" / "public" / "data"):
         table["code"] += [code_no[c] for c in p.LU_DESC]
         table["gpr"] += [gpr_no[g] for g in p.GPR.fillna("")]
         table["subzone"] += [sz_no[s] for s in p.SUBZONE_N]
-        table["m2"] += [round(v, 2) for v in p.AREA_M2]
-        table["cm"] += [round(v * 100) for v in p.dist]
+        table["half_cm2"] += [round(v * 20000) for v in p.AREA_M2]  # corners on a 1 cm grid: the area is a whole number of these
+        table["cm"] += [math.ceil(v * 100) for v in p.dist]  # rounded up: 800.002 m is more than 800 m
     st = d["stations"]
     sizes = {
         "rules.json": write(out / "rules.json", rule_book()),

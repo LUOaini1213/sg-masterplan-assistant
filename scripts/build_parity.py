@@ -1,0 +1,81 @@
+"""Questions with the Python tool's reading, SQL and answer, for web/test/parity.test.ts.
+
+python scripts/build_parity.py [N]     (default 1500 made-up questions besides those of the four question sets)
+"""
+import json
+import os
+import random
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+os.environ["SGMP_DATA"] = "island"
+from sgmp.dsl import names, to_sql  # noqa: E402
+from sgmp.engine import execute  # noqa: E402
+from sgmp.parser_rules import PHRASES, parse, unread  # noqa: E402
+from sgmp.render import summary_line  # noqa: E402
+
+START = ["show", "list", "how many", "total area of", "how much", "what is the land use mix", "top 5", "10 largest", "which",
+         "breakdown of", "count", "highest gpr", "please find the", "the 3 biggest", "number of", "", "average", "what share of", "delete"]
+WHERE = ["in {}", "within {}", "in {} subzone", "within {d} of {} MRT", "near {} station", "around the MRT at {}", "{d} from {}",
+         "in the {} planning area", "in {} and {}", "near {} LRT", "at {}"]
+ISLAND = ["in Singapore", "island-wide", "across the whole island", "in the country", ""]
+RANK = ["which planning area has the most {l}", "top 5 planning areas for {l} land", "rank subzones in {} by {l} sites", "which subzones in {} have {l}",
+        "which three subzones have the most {l} plots", "planning areas ranked by {l} area", "compare towns by number of {l} parcels"]
+END = ["", "", "", "with GPR above {g}", "with plot ratio of at least {g}", "GPR {g} or more", "gpr under {g}", "in ha", "in sqm", "by zoning",
+       "more than {d} from an MRT station", "within {d} of the nearest station", "near an MRT station", "not within {d} of any LRT station",
+       "with GPR between {g} and 9", "minimum gpr {g}", "excluding roads", "larger than 2 ha", "built before 1990"]
+
+
+def made_up(n, seed=7):
+    rng, (pas, szs, sts) = random.Random(seed), names()
+    places = [sorted(pas), sorted(szs), sorted(sts)]
+    words = [p for p, _ in PHRASES]
+
+    def place():
+        p = rng.choice(rng.choice(places))
+        return rng.choice([p.title(), p.lower(), p.replace("'", "\u2019").title(), p.replace("-", " ")])
+
+    def fill(t):
+        while "{}" in t:
+            t = t.replace("{}", place(), 1)
+        return (t.replace("{l}", rng.choice(words)).replace("{g}", rng.choice(["1.4", "2", "2.8", "3.5", "10"]))
+                .replace("{d}", rng.choice(["300 m", "800m", "1 km", "1.2km", "500 metres", "2 kilometres", "20 m", "9 km"])))
+    for _ in range(n):
+        k = rng.random()
+        if k < .25:
+            q = f"{rng.choice(RANK)} {rng.choice(END)}"
+        elif k < .4:
+            q = f"{rng.choice(START)} {{l}} land {rng.choice(ISLAND)} {rng.choice(END)}"
+        else:
+            q = f"{rng.choice(START)} {{l}} {rng.choice(['parcels', 'land', 'sites', ''])} {rng.choice(WHERE)} {rng.choice(END)}"
+        yield " ".join(fill(q).split())
+
+
+def answer(q):
+    p = parse(q)
+    out = {"q": q, "query": p, "unread": unread(q)}
+    if p["op"] != "refuse":
+        r = execute(p)
+        t = r.table
+        rows = {"list": lambda: [[int(i), round(a, 3)] for i, a in zip(t.OBJECTID, t.AREA_M2)][:60],
+                "rank": lambda: [[a, int(b), round(c, 2)] for a, b, c in zip(t.iloc[:, 0], t.parcels, t.area_m2)][:60],
+                "breakdown": lambda: [[a, int(b), round(c, 2)] for a, b, c in zip(t.LU_DESC, t.parcels, t.area_m2)]}
+        out |= {"sql": to_sql(p), "summary": summary_line(r), "n": int(len(r.parcels)), "m2": round(float(r.parcels.AREA_M2.sum()), 2)}
+        if p["op"] in rows:
+            out["rows"] = rows[p["op"]]()
+    return out
+
+
+def main(n=1500, out=ROOT / "web" / "public" / "data" / "parity.json"):
+    asked = [json.loads(x)["question"] for f in sorted((ROOT / "eval").glob("*questions.jsonl")) for x in f.read_text(encoding="utf-8").splitlines()]
+    with ProcessPoolExecutor(4) as ex:
+        rows = list(ex.map(answer, asked + list(made_up(int(n))), chunksize=40))
+    Path(out).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8", newline="\n")
+    print(len(rows), "questions,", sum(r["query"]["op"] != "refuse" for r in rows), "answered")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

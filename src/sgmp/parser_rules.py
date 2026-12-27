@@ -69,13 +69,11 @@ ACCESS = [
 NEAR_ANY = (r"\b(?:(?:within\s+)?walking distance|near|close to|next to|around)\s+(?:of\s+|to\s+|from\s+)?"
             r"(?:any|an|a|the nearest|the closest)\s+" + _RAIL_WORDS)
 PLACE_KIND = r"(?:planning areas?|subzones?|areas?|towns?|districts?)"
-RANK = [r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_KIND + r"\b(?=.*\b(?:most|largest|biggest|highest)\b)",
-        r"\b(?:rank|compare)\s+(?:all\s+|the\s+)*" + PLACE_KIND + r"\b",
-        r"\b(?:top\s+)?\d+\s+" + PLACE_KIND + r"\b(?=.*\b(?:most|largest|biggest|highest|by|for)\b)",
-        r"\b" + PLACE_KIND + r"\s+with\s+(?:the\s+)?(?:most|largest|biggest)\b",
-        r"\btop\s+\d+\s+" + PLACE_KIND + r"\b",
-        r"\b(?:which|what)\s+" + PLACE_KIND + r"\s+(?:have|has|contain|contains)\b"]
-ISLAND = (r"\b(?:in|across|for|of|over|throughout|around)\s+(?:the\s+)?(?:whole\s+|entire\s+)?(?:of\s+)?(?:singapore|island|country)\b"
+# A kind of place that is not the label of a named one ("the Bukit Merah planning area") is what is compared,
+# when the question also asks for an order.
+RANK = [r"\b(?:most|largest|biggest|highest|rank|ranked|ranking|compare|compared)\b", r"\btop\s+\d+\s+" + PLACE_KIND + r"\b",
+        r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_KIND + r"\s+(?:have|has|contain|contains)\b"]
+ISLAND = (r"\b(?:in|on|across|for|of|over|throughout|around)\s+(?:the\s+)?(?:whole\s+|entire\s+)?(?:of\s+)?(?:singapore|island|country)\b"
           r"|\bisland ?wide\b|\bnation ?wide\b|\bsingapores?\b")
 NUMBER_WORDS = {w: str(i) for i, w in enumerate(
     "one two three four five six seven eight nine ten".split(), 1)} | {"fifteen": "15", "twenty": "20", "fifty": "50"}
@@ -106,6 +104,11 @@ PLAIN = set("""a about all altogether an and any are area areas around as at ava
     planning subzones town towns district districts rank compare most nearest closest any away further farther than island singapore
     wide whole entire throughout country walk train rail measured lie lies lying contain contains
     combined overall only just every first types type kinds kind different every walk walking place places space across whole distance radius minimum min""".split())
+
+
+def digits(text):
+    """"ten planning areas" to "10 planning areas"."""
+    return re.sub(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", lambda m: NUMBER_WORDS[m.group(1)], text)
 
 
 def refuse(reason):
@@ -183,21 +186,26 @@ def parse(question):
     # and "Tiong Bahru Station subzone" is not the station
     sz = _find_name(n, szs, after=r"\s+subzone")
     body = n.replace(norm(sz) + " subzone", " ") if sz else n
-    places, rest = _places_in(body, set(ALL_PLANNING_AREAS) | pas | szs | sts)
+    names_all = set(ALL_PLANNING_AREAS) | pas | szs | sts
+    places, rest = _places_in(body, names_all)
     named = rest  # the question without its place names
-    if re.search(HOMES, rest):
-        return refuse("the number and place of homes are not in the Master Plan data: ask for residential land or parcels")
     rest = rest.replace("&", "and")
     for p in OUT_OF_SCOPE:
         if re.search(p, rest):  # without the place names: "People's Park" does not ask about people
             return refuse("out of scope: only Master Plan 2025 zoning, GPR and parcel area are available")
+    if re.search(HOMES, rest):
+        return refuse("the number and place of homes are not in the Master Plan data: ask for residential land or parcels")
     for p, why in UNREADABLE:
         if re.search(p, t):
             return refuse(why)
     t = n
     q = {"access": access} if access else {}
     island = bool(re.search(ISLAND, rest))
-    rank = next((m.group(0) for p in RANK if (m := re.search(p, rest))), None)
+    # "the Bukit Merah planning area", "Cecil subzone": a label, not a kind of place to compare
+    label = "|".join(re.escape(p) for p in sorted(places, key=len, reverse=True))
+    kinds = re.sub(r"\b(?:" + label + r")\s+(?:planning area|subzone|town|area|district)\b", " ", digits(body)) if label else digits(body)
+    kind = re.search(r"\b" + PLACE_KIND + r"\b", _places_in(kinds, names_all)[1])
+    rank = kind.group(0) if kind and any(re.search(p, kinds) for p in RANK) else None
     st = _station(body, sts)
     if st:
         m = re.search(DISTANCE, t)
@@ -244,7 +252,7 @@ def parse(question):
     # GPR threshold. The digit in "business 1" or "top 5" is neither a GPR nor a row limit
     # (place names are out here too: "Pasir Panjang 1")
     nums = re.sub(r"\b(business|b) ?[12]\b", "business", named)
-    nums = re.sub(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", lambda m: NUMBER_WORDS[m.group(1)], nums)
+    nums = digits(nums)
     g = re.sub(r"\btop \d+\b", " ", nums)
     g = re.sub(r"\bmin(?:imum)?\s+(gpr|plot ratio)\s+(?:of\s+)?" + NUM, r"\1 >= \2", g)
     g = re.sub(NUM + r"\s+(?:and|or)\s+(?:above|over|more|higher|greater)\b(?!\s*(?:than\s*)?\d)", r">= \1", g)
@@ -265,15 +273,15 @@ def parse(question):
     elif re.search(NUM + r"\s+(gpr|plot ratio)\b", g):
         return refuse("GPR condition not understood: give one threshold, e.g. 'GPR above 3'")
     # operation
-    if rank and re.search(r"\bhighest\s+(gpr|plot ratio)", named):
+    if rank and re.search(r"\b(?:highest|by|on)\s+(?:the\s+)?(?:highest\s+)?(gpr|plot ratio)", named):
         return refuse("places can be ranked by land or by number of parcels, not by plot ratio")
     if rank:
         q |= {"op": "rank", "by": "subzone" if "subzone" in rank else "planning_area"}
         # "most park land", "largest area of", "most green space": how much; "most parks", "most hotel sites": how many
-        after = re.split(r"\b(?:most|largest|biggest|highest|by|for)\b", named, maxsplit=1)[-1]
+        after = re.split(r"\b(?:most|largest|biggest|highest|ranked|by|for)\b", named, maxsplit=1)[-1]
         q["measure"] = "count" if re.search(r"\b(parcels|plots|sites|number)\b", named) or not re.search(
             r"\b(land|area|space|ha|hectares?|sqm|zoned|zoning)\b", after) else "area"
-        m = re.search(r"\b(\d+)\s+" + PLACE_KIND + r"\b", nums)
+        m = re.search(r"\b(\d+)\s+(?:of\s+(?:its|the|all)\s+)*" + PLACE_KIND + r"\b", nums)
         if m:
             q["limit"] = int(m.group(1))
         try:
@@ -297,6 +305,9 @@ def parse(question):
             q["sort"] = "gpr_desc"
         m = re.search(r"\b(?:top\s+)?(\d+)\s+(?:largest|biggest|highest|parcels|sites|plots)\b", nums) or \
             re.search(r"\b(?:top|first|largest|biggest)\s+(\d+)\b", nums)
+        if not m:  # "any 15 hotel plots", but not the figures of a distance or a plot ratio
+            free = re.sub(DISTANCE, " ", re.sub(r"\b(?:gpr|plot ratio)\b.{0,40}?" + NUM, " ", nums))
+            m = re.search(r"\b(\d+)\s+(?:[a-z&]+\s+){1,3}?(?:parcels|plots|sites)\b", free)
         if not m and "island" in q and "sort" in q and not re.search(r"\b(parcels|plots|sites|parks|hotels|schools)\b", nums):
             q["limit"] = 1  # "the largest reserve site in Singapore"
         if m:
