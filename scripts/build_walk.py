@@ -8,7 +8,8 @@ A parcel is reached from any point of the network within GATE metres of its edge
 within REACH metres, such as one on an island, has no route: WALK_M is NO_ROUTE, which is beyond every distance.
 
 results/walk.json is about land, not parcels: points on a grid over all land for homes, each with its own two distances.
-A parcel can be large, and only part of it near a station. How people get from inside a parcel to a path is not mapped, so the
+A parcel can be large, and only part of it near a station. "without_open" leaves out the parcels with the plot ratio code SDP
+(subject to detailed planning): the plan has them for homes, but many are not laid out yet, so the walk on today's streets says little. How people get from inside a parcel to a path is not mapped, so the
 walk is worked out in three ways: "walk" joins the best of the eight nearest points of the network, "walk_low" only the
 nearest one, and "walk_high" lets people walk straight across their own parcel to any path within GATE metres of it.
 """
@@ -112,7 +113,7 @@ def land(lu, exits, tree, walk):
     low = on_foot(xy, tree, walk, np.inf, k=1)[0]
     low[gap > REACH + 200] = NO_ROUTE
     high = np.minimum(across(h.geometry.to_numpy(), xy, parcel, tree, walk), foot)
-    p = pd.DataFrame({"area": h.PLN_AREA_N.to_numpy()[parcel], "line": line, "walk": np.maximum(foot, line),
+    p = pd.DataFrame({"area": h.PLN_AREA_N.to_numpy()[parcel], "open": (h.GPR == "SDP").to_numpy()[parcel], "line": line, "walk": np.maximum(foot, line),
                       "walk_low": np.maximum(low, line), "walk_high": np.maximum(high, line)})
     ha = h.assign(ha=h.geometry.area / 1e4).groupby("PLN_AREA_N").ha.sum()
 
@@ -120,14 +121,18 @@ def land(lu, exits, tree, walk):
         return round(float((q[c] <= m).mean()), 4)
     total = float(ha.sum())
     lost = (p.line <= 800) & (p.walk > 800)
+    planned = p[~p.open]  # without the sites whose plot ratio is still open: many have no streets on the map yet
     return {
         "homes_ha": round(total), "points": len(p), "grid_m": GRID,
         "within": {str(m): {c: share(p, c, m) for c in ("line", "walk", "walk_low", "walk_high")} for m in (400, 800, 1200)},
         "looks_near_ha": round(float(lost.mean()) * total), "looks_near": round(float(lost.mean()), 3),
         "of_that_line_over_600": round(float((p.line[lost] > 600).mean()), 3), "of_that_800_to_1000": round(float((p.walk[lost] <= 1000).mean()), 3),
+        "open_ha": round(float(h.geometry.area[h.GPR == "SDP"].sum() / 1e4)), "open_parcels": int((h.GPR == "SDP").sum()),
+        "without_open": {c: share(planned, c, 800) for c in ("line", "walk", "walk_low", "walk_high")},
         "median_detour": round(float((p.walk / p.line)[(p.line > 300) & (p.walk < NO_ROUTE)].median()), 2),
         "areas": [{"area": a, "ha": round(float(ha[a]), 1), "line": share(q, "line", 800), "walk": share(q, "walk", 800),
-                   "walk_low": share(q, "walk_low", 800), "walk_high": share(q, "walk_high", 800)}
+                   "walk_low": share(q, "walk_low", 800), "walk_high": share(q, "walk_high", 800),
+                   "open": round(float(q.open.mean()), 3)}
                   for a, q in p.groupby("area") if a]}
 
 

@@ -64,7 +64,9 @@ def exams():
     keys = ("n_answerable", "n_correct", "n_refusal_items", "n_refused")
     read = {f: json.loads((ROOT / "results" / f"{f}.json").read_text(encoding="utf-8")) for f, _ in sets}
     sql = json.loads((ROOT / "results" / "sql_duckdb.json").read_text(encoding="utf-8"))
-    return {"sets": [{"name": n} | {k: read[f][k] for k in keys} for f, n in sets], "sql": sql}
+    last = next(f for f in ("everyday2_first_run", "everyday_first_run") if (ROOT / "results" / f"{f}.json").exists())
+    said = json.loads((ROOT / "results" / f"{last}.json").read_text(encoding="utf-8"))
+    return {"everyday": {k: said[k] for k in (*keys, "n_silent_wrong")}, "sets": [{"name": n} | {k: read[f][k] for k in keys} for f, n in sets], "sql": sql}
 
 
 def finding():
@@ -77,7 +79,7 @@ def rule_book():
     lists = ("UNSAFE OUT_OF_SCOPE HOMES NUM TIDY KINDS UNREADABLE ABOUT_PLACES BESIDE_USE ALSO_USE BOTH_SIDES COMPARED CMP_WORDS ACCESS NEAR_ANY MINUTES "
              "METRES_A_MINUTE AWAY INSIDE CLOSE_TO RAIL DISTANCE THING RANK_KIND RANK ISLAND ASKED_USE GPR GPR_CMPS GPR_IS AFTER_GPR BY_GPR BY_AREA "
              "ONE_LARGEST ORDINAL PLACE_KIND PLACE_ONLY USE PHRASES HARMLESS USED_BY COMMON_WORDS ZONING_WORDS LRT_TOWNS NUMBER_WORDS ONE_PLACE ONE_LIMIT "
-             "STATIONS_ONLY ONE_USE NOT_PLACES BUILDINGS USE_ROAD JOIN TWO_CONDITIONS SIDE_BY_SIDE VOCABULARY NOT_SLIPS INTRO PART_OF_A_ZONE").split()
+             "STATIONS_ONLY ONE_USE NOT_PLACES BUILDINGS USE_ROAD JOIN TWO_CONDITIONS SIDE_BY_SIDE VOCABULARY NOT_SLIPS INTRO PART_OF_A_ZONE TODAY NOT_A_NAME HAS_GPR").split()
     plain = {k: sorted(v) if isinstance(v, set) else v for k, v in ((k, getattr(rules, k)) for k in lists)}
     return plain | {"DEFAULT_RADIUS": dsl.DEFAULT_RADIUS, "RADIUS": [dsl.MIN_RADIUS, dsl.MAX_RADIUS], "ACCESS_RANGE": [dsl.MIN_ACCESS, dsl.MAX_ACCESS],
                     "LAND_USE_CODES": vocab.LAND_USE_CODES}

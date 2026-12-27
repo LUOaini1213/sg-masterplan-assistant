@@ -11,8 +11,8 @@
  "question_set": "island",
  "area_rtol": 0.001,
  "questions_sha256": "3e4e2bfb831df2bcd625165eb4afe48bf8b25da3c7ed38c225d59a86337e9b52",
- "median_seconds_to_run_a_query": 0.026,
- "slowest_seconds": 0.339,
+ "median_seconds_to_run_a_query": 0.023,
+ "slowest_seconds": 0.297,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,
@@ -684,7 +684,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "read-only assistant: this looks like a request to change data or run code"
+    "reason": "only the Master Plan of 2025 is in the data, so there are no figures for other years"
    }
   },
   {
@@ -795,7 +795,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore'"
+    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name). Did you mean Kebun Bahru?"
    }
   },
   {

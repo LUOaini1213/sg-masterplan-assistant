@@ -118,7 +118,7 @@ Going from two areas to all of them was mostly a matter of names:
   them their names. It also repairs the broken shapes in the land-use layer and lists what it did in
   `data/island/MANIFEST.json`.
 
-A query takes a median of 0.026 s on a laptop, because parcels near a station are found with a spatial index.
+A query takes a median of 0.023 s on a laptop, because parcels near a station are found with a spatial index.
 Set `SGMP_DATA=extract` for the two-area extract of the first version.
 
 ## How it works
@@ -193,7 +193,7 @@ used or named.
 | rules, first run | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.0 |
 | rules, first run (blind) | held-out | 70.0% | 14/20 | 14/20 | 0 | 83.3% (5/6) | 0.0 |
 | rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.003 |
-| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.005 |
+| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.006 |
 | llm:qwen3.5:4b, first run | main | 88.2% | 30/34 | 27/34 | 0 | 100.0% (14/14) | 7.007 |
 | llm:qwen3.5:4b, first run | held-out | 70.0% | 14/20 | 11/20 | 3 | 100.0% (6/6) | 7.96 |
 | rules, first run (blind) | island | 87.5% | 35/40 | 34/40 | 1 | 100.0% | |
@@ -312,10 +312,10 @@ site review or a briefing.
 ## Engineering
 
 - Python with pinned `requirements.txt`; the tests run offline and need no LLM.
-- Mutation testing (`mutation/run_mutation.py`): 64 bugs planted one
+- Mutation testing (`mutation/run_mutation.py`): 72 bugs planted one
   at a time in a throw-away copy. First run: 27 of
   29 killed (`results/mutation_first_run.json`). Final:
-  62 of 64 killed (`results/mutation.json`).
+  69 of 72 killed (`results/mutation.json`).
   Between the runs the list of bugs grew with the tool, and tests were added for those that got through. The survivor, M03, is an equivalent mutant: removing the
   explicit not-null check changes nothing because comparisons with a missing GPR are
   already false.
@@ -379,13 +379,21 @@ site review or a briefing.
 | M55 | 'Orchard Road' read as Orchard and roads | killed |
 | M56 | 'the 2nd largest' answered with the largest | killed |
 | M57 | 'most hectares of hotel sites' answered by number | killed |
-| M58 | 'how many parks in each planning area' ranked by land | survived |
+| M58 | 'how many parks in each planning area' ranked by land | killed |
 | M59 | 'how big is the largest park' answered with a list | killed |
-| M60 | a plot ratio limit for one land use applied to two | killed |
+| M60 | a plot ratio limit for one land use applied to two | survived |
 | M61 | 'EC sites' answered with every parcel | killed |
-| M62 | the second of two stations dropped | killed |
+| M62 | the second of two stations dropped | survived |
 | M63 | words that were not used not named | killed |
 | M64 | 'commercial and residential' without a word about the mixed zone | killed |
+| M65 | the joints of a question are not checked | killed |
+| M66 | 'GPR above 3 or near a station' answered as both | killed |
+| M67 | two stations that share one 'MRT' read as one | killed |
+| M68 | mosques counted as all places of worship without a word | killed |
+| M69 | distances end at the middle of a station, not at its exits | killed |
+| M70 | 'land in Bishan - roads' answered with the roads | killed |
+| M71 | slips of the pen said to be put right, but not put right | killed |
+| M72 | 'Commercial / Institution' read as commercial | killed |
 
 - This README is generated from `results/`; `tests/test_readme.py` fails if it is stale or if
   the template contains a hand-typed number outside a short allow-list.

@@ -11,8 +11,8 @@
  "question_set": "island4",
  "area_rtol": 0.001,
  "questions_sha256": "8a09ed0329d6696f822cf14b07f77114a0e418e23d7a2e10997d58973f846eec",
- "median_seconds_to_run_a_query": 0.028,
- "slowest_seconds": 3.245,
+ "median_seconds_to_run_a_query": 0.024,
+ "slowest_seconds": 2.974,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,
@@ -424,7 +424,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore'"
+    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name)"
    }
   },
   {

@@ -65,6 +65,7 @@ async function run(q: Query, from: { question?: string; unread?: string[]; notes
   last = a;
   const [before, strong, after] = sentence(a), refused = q.op === "refuse";
   const reason = (q.reason ?? "").replace(/^./, (c) => c.toUpperCase());
+  const homes = !!q.land_use?.length && q.land_use.every((c) => HOMES.includes(c));
   const parcels = !refused && a.parcels > 0 && (q.op === "count" || q.op === "list" || q.measure === "count");
   say([
     el("p", { className: "print" }, el("b", { textContent: "Question: " }), from.question ?? "changed by hand, see \u201cHow I read it\u201d"),
@@ -74,7 +75,7 @@ async function run(q: Query, from: { question?: string; unread?: string[]; notes
     from.changed && sayNote(from.changed),
     ...[...(from.notes ?? []), ...a.notes].map(sayNote),
     !refused && !!q.access && a.parcels > 0 && el("p", { className: "small", textContent: q.access!.cmp === "within"
-      ? "A parcel counts as a whole when its nearest edge is within the distance, so this includes land that is further away. The area brief and \u201cNear or far?\u201d count the land itself and give lower figures."
+      ? "A parcel counts as a whole when its nearest edge is within the distance, so this includes land that is further away." + (homes && q.access!.distance_m === 800 ? " The area brief and \u201cNear or far?\u201d count the land itself and give lower figures." : "")
       : "A parcel counts only when all of it is further away than the distance. Land in parcels that are partly nearer is left out, so the total is on the low side." }),
     parcels && el("p", { className: "small", textContent: "A parcel is one piece of land on the plan. A hotel, school or park can have several." }),
   ], refused ? [] : [await details(a)]);
@@ -94,7 +95,7 @@ function table(head: string[], rows: (string | number)[][], right: number[]) {
     el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { textContent: String(c), className: cls(i) })))))));
 }
 
-const SHOWN = 12;
+const SHOWN = 12, HOMES = ["RESIDENTIAL", "RESIDENTIAL / INSTITUTION", "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "COMMERCIAL & RESIDENTIAL"];
 async function details(a: Answer): Promise<Node | undefined> {
   const q = a.query;
   if (a.groups) {
@@ -137,7 +138,7 @@ function fields(q: Query) {
   const box = $("reading");
   box.hidden = q.op === "refuse";
   if (box.hidden) return;
-  const was = document.activeElement as HTMLInputElement | null, focus = was && box.contains(was) ? { label: was.ariaLabel, code: was.type === "checkbox" ? was.value : "", scroll: box.querySelector(".codes")?.scrollTop ?? 0 } : undefined;
+  const was = document.activeElement as HTMLInputElement | null, focus = was && box.contains(was) ? { label: was.ariaLabel, tag: was.tagName === "SUMMARY" ? (was.closest(".fields") ? ".fields summary" : "summary") : "", code: was.type === "checkbox" ? was.value : "", scroll: box.querySelector(".codes")?.scrollTop ?? 0 } : undefined;
   const pick = (options: [string, string][], value: string, label: string) => { const s = el("select", { ariaLabel: label }, ...options.map(([v, t]) => el("option", { value: v, textContent: t }))); s.value = value; return s; };
   const number = (v: number | undefined, label: string, max: number, step = 1) => el("input", { type: "number", value: v === undefined ? "" : String(v), ariaLabel: label, min: "0", max: String(max), step: String(step) });
   const op = pick(OPS, q.op === "rank" ? `rank ${q.by} ${q.measure}` : q.op, "What to do");
@@ -150,7 +151,7 @@ function fields(q: Query) {
   const cmp = pick([["", "any"], [">=", "at least"], [">", "above"], ["<=", "at most"], ["<", "below"], ["=", "exactly"]], q.gpr?.cmp ?? "", "Plot ratio condition"), gpr = number(q.gpr?.value, "Plot ratio", 30, 0.1);
   const reach = pick([["", "any distance"], ["within", "at most"], ["beyond", "more than"]], q.access?.cmp ?? "", "Distance condition"), far = number(q.near?.radius_m ?? q.access?.distance_m, "Distance in metres", 5000, 50);
   const way = pick([["", "m, straight line"], ["walk", "m, on foot"]], q.access?.by ?? "", "Straight line or on foot");
-  const access = () => ({ cmp: reach.value as "within" | "beyond", distance_m: Number(far.value) || 400, ...(way.value === "walk" ? { by: "walk" as const } : {}) });
+  const access = () => ({ cmp: reach.value as "within" | "beyond", distance_m: far.value === "" ? 400 : Number(far.value), ...(way.value === "walk" ? { by: "walk" as const } : {}) });
   const rows = number(q.limit, "Number of rows", 500);
   const wrong = el("p", { className: "note", hidden: true });
   wrong.setAttribute("role", "alert");
@@ -166,7 +167,7 @@ function fields(q: Query) {
     place.setCustomValidity("");
     const stop = (why: string) => { wrong.textContent = why; wrong.hidden = false; };
     if (p.station && reach.value === "beyond" && what !== "rank") return stop("From one station only the land inside a distance can be shown. Choose \u201cat most\u201d, or another place.");
-    if (p.station) next.near = { station: p.station, radius_m: Number(far.value) || 400 };
+    if (p.station) next.near = { station: p.station, radius_m: far.value === "" ? 400 : Number(far.value) };
     if (inside && what !== "rank") {
       if (e.target === place) { /* the new place stands alone */ }
       else if (q.subzone) next.subzone = q.subzone; else next.planning_area = q.planning_area;
@@ -215,7 +216,7 @@ function fields(q: Query) {
   all.addEventListener("toggle", (e) => { if (e.target === all) openFields = all.open; });
   box.replaceChildren(all);
   if (focus) {
-    const back = [...box.querySelectorAll<HTMLInputElement>("select, input")].find((c) => (focus.code ? c.value === focus.code : !!focus.label && c.ariaLabel === focus.label));
+    const back = focus.tag ? box.querySelector<HTMLElement>(focus.tag) : [...box.querySelectorAll<HTMLInputElement>("select, input")].find((c) => (focus.code ? c.value === focus.code : !!focus.label && c.ariaLabel === focus.label));
     const list = box.querySelector(".codes");
     if (list) list.scrollTop = focus.scroll;
     back?.focus({ preventScroll: true });
@@ -249,7 +250,9 @@ async function download(a: Answer) {
 
 /** One page about one planning area, from the table alone. */
 const percent = (v: number) => (v > 0 && v < 0.005 ? "under 1%" : `${Math.round(100 * v)}%`);
-type Walk = { homes_ha: number; within: Record<string, { line: number; walk: number; walk_low: number; walk_high: number }>; looks_near: number; looks_near_ha: number; of_that_800_to_1000: number; of_that_line_over_600: number; median_detour: number; areas: { area: string; ha: number; line: number; walk: number }[] };
+type Share = { line: number; walk: number; walk_low: number; walk_high: number };
+type Walk = { homes_ha: number; open_ha: number; without_open: Share; within: Record<string, Share>; looks_near: number; looks_near_ha: number; of_that_800_to_1000: number; of_that_line_over_600: number; median_detour: number; areas: (Share & { area: string; ha: number; open: number })[] };
+const span = (w: Share) => `${percent(w.walk_low)} to ${percent(w.walk_high)}`;
 
 async function brief(area: string, push = true, jump = false, warning = "") {
   if (push) history.pushState(null, "", `#brief=${encodeURIComponent(area)}`);
@@ -263,10 +266,10 @@ async function brief(area: string, push = true, jump = false, warning = "") {
 }
 
 async function writeBrief(area: string, mine: number, jump: boolean, warning: string) {
-  const box = $("brief"), sum = (q: Query) => plan.run(q).then((a) => a.m2), RES = ["RESIDENTIAL", "RESIDENTIAL / INSTITUTION", "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "COMMERCIAL & RESIDENTIAL"];
+  const box = $("brief"), sum = (q: Query) => plan.run(q).then((a) => a.m2);
   const w = (await load<Walk>("walk.json")).areas.find((a) => a.area === area);
   const at = { planning_area: area }, green = ["PARK", "OPEN SPACE"], work = ["BUSINESS 1", "BUSINESS 2", "BUSINESS PARK"];
-  const [mix, homes, order] = await Promise.all([plan.run({ op: "breakdown", ...at }), sum({ op: "total_area", ...at, land_use: RES }), plan.run({ op: "rank", by: "planning_area", measure: "area", island: true, land_use: RES })]);
+  const [mix, homes, order] = await Promise.all([plan.run({ op: "breakdown", ...at }), sum({ op: "total_area", ...at, land_use: HOMES }), plan.run({ op: "rank", by: "planning_area", measure: "area", island: true, land_use: HOMES })]);
   if (mine !== turn) return;
   const part = (codes: string[]) => mix.groups!.filter((g) => codes.includes(g.name)).reduce((s, g) => s + g.m2, 0), share = (v: number, of = mix.m2) => percent(of ? v / of : 0);
   const rank = order.groups!.findIndex((g) => g.name === area) + 1, big = mix.groups![0], pick = el("select", { ariaLabel: "Planning area" }, ...plan.index.areas.filter((a) => a.name).map((a) => el("option", { value: a.name, textContent: placeName(a.name) })));
@@ -278,8 +281,8 @@ async function writeBrief(area: string, mine: number, jump: boolean, warning: st
   const info = plan.index.areas.find((a) => a.name === area)!, top = Math.max(...mix.groups!.map((g) => g.m2));
   box.replaceChildren(...(warning ? [sayNote(warning)] : []), el("div", { className: "tools" }, pick, print), el("h2", { textContent: `${placeName(area)} at a glance`, tabIndex: -1 }),
     el("p", {}, `${placeName(area)} is in the ${placeName(info.region)}. The plan covers ${ha(mix.m2)} ha there, water and reserve sites included, in ${whole(mix.parcels)} parcels. The largest use is ${codeName(big.name).toLowerCase()}, ${share(big.m2)} of it.`),
-    homes > 0 ? el("p", {}, `${rank ? `It is number ${rank} of ${order.groups!.length} planning areas for land for homes, with or without shops. ` : ""}${percent(w?.line ?? 0)} of that land lies within 800 m of an MRT or LRT station exit in a straight line. Along streets and paths it is ${percent(w?.walk ?? 0)}.`) : el("p", { textContent: "The plan has no land for homes there." }),
-    el("div", { className: "tiles" }, tile(`${ha(homes)} ha`, "for homes, with or without shops"), homes > 0 && tile(percent(w?.walk ?? 0), "of it within a 10-minute walk (800 m) of a station exit"), tile(`${ha(part(green))} ha`, `for parks and open space, ${share(part(green))} of the total`), tile(`${ha(part(work))} ha`, `for industry and business parks, ${share(part(work))}`)),
+    homes > 0 ? el("p", {}, `${rank ? `It is number ${rank} of ${order.groups!.length} planning areas for land for homes, with or without shops. ` : ""}${percent(w?.line ?? 0)} of that land lies within 800 m of an MRT or LRT station exit in a straight line. Along streets and paths it is about ${percent(w?.walk ?? 0)}${w ? ` (${span(w)}, depending on how people get from inside an estate to a path)` : ""}.${w && w.open >= 0.05 ? ` The plot ratio of ${percent(w.open)} of the land for homes is still open. Such sites may have no streets on the map yet, so their walk will change.` : ""}`) : el("p", { textContent: "The plan has no land for homes there." }),
+    el("div", { className: "tiles" }, tile(`${ha(homes)} ha`, "for homes, with or without shops"), homes > 0 && tile(`about ${percent(w?.walk ?? 0)}`, "of it within a 10-minute walk (800 m) of a station exit"), tile(`${ha(part(green))} ha`, `for parks and open space, ${share(part(green))} of the total`), tile(`${ha(part(work))} ha`, `for industry and business parks, ${share(part(work))}`)),
     homes > 0 && el("p", { className: "small", textContent: "Land for homes is Residential, Residential with commercial at 1st storey, Commercial & residential, and Residential / institution." }) || "",
     el("h3", { textContent: "What the land is for" }), el("div", { className: "bars" }, ...mix.groups!.slice(0, 9).map((g) => { const i = el("i"); i.style.width = `${(100 * g.m2) / top}%`; i.style.background = groupOf(g.name).colour; return el("div", { className: "bar" }, el("span", { textContent: codeName(g.name) }), el("span", { textContent: `${ha(g.m2)} ha, ${share(g.m2)}` }), i); })),
     mix.groups!.length > 9 && el("p", { textContent: `And ${mix.groups!.length - 9} smaller ${mix.groups!.length === 10 ? "use" : "uses"}.` }) || "",
@@ -299,12 +302,13 @@ async function walk() {
   box.replaceChildren(el("h2", { textContent: "Near on the map, far on foot" }),
     el("p", { className: "big" }, "Circles of 800 m around the station exits cover ", el("b", { textContent: pc(near.line) }), " of the land for homes. Along streets and paths, about ", el("b", { textContent: pc(near.walk) }), " is within 800 m."),
     el("p", { textContent: `How people get from inside an estate to the nearest path is not on the map. Depending on how that is counted, the share on foot is ${pc(near.walk_low)} to ${pc(near.walk_high)}.` }),
-    el("p", { textContent: `So about ${pc(w.looks_near)} of the land for homes looks near on the map and is not. Most of it (${pc(w.of_that_line_over_600)}) is already more than 600 m away in a straight line, so an ordinary detour is enough. For ${pc(w.of_that_800_to_1000)} of it the walk is no more than 1 km.` }),
+    el("p", { textContent: `So about ${pc(w.looks_near)} (${pc(near.line - near.walk_high)} to ${pc(near.line - near.walk_low)}) of the land for homes looks near on the map and is not. Most of it (${pc(w.of_that_line_over_600)}) is already more than 600 m away in a straight line, so an ordinary detour is enough. For ${pc(w.of_that_800_to_1000)} of it the walk is no more than 1 km.` }),
+    el("p", { textContent: `${whole(w.open_ha)} ha of this land has no fixed plot ratio yet, and may have no streets on the map. Without it the shares are ${pc(w.without_open.line)} and ${pc(w.without_open.walk)}: the gap is about as wide.` }),
     el("h3", { textContent: "Land for homes within 800 m of a station, by planning area" }), el("p", { className: "keys" }, key("foot", "on foot"), key("", "in a straight line")),
     el("div", { className: "gaps" }, ...w.areas.filter((a) => a.ha >= 200).sort((a, b) => a.walk - a.line - b.walk + b.line).map((a) => {
       const line = el("i"), foot = el("b", { className: "foot" }), straight = el("b");
       line.style.left = pc(a.walk); line.style.width = pc(a.line - a.walk); foot.style.left = pc(a.walk); straight.style.left = pc(a.line);
-      const row = el("button", { type: "button", className: "gap", title: `Open the brief of ${placeName(a.area)}`, ariaLabel: `${placeName(a.area)}: ${pc(a.walk)} on foot, ${pc(a.line)} in a straight line. Open its brief` }, el("span", { textContent: placeName(a.area) }), el("span", { className: "track" }, line, straight, foot), el("span", { className: "n", textContent: `${pc(a.walk)} of ${pc(a.line)}`.replace(" of ", " / ") }));
+      const row = el("button", { type: "button", className: "gap", title: `On foot ${span(a)}, depending on how it is counted. Open the brief of ${placeName(a.area)}`, ariaLabel: `${placeName(a.area)}: about ${pc(a.walk)} on foot (${span(a)}), ${pc(a.line)} in a straight line. Open its brief` }, el("span", { textContent: placeName(a.area) }), el("span", { className: "track" }, line, straight, foot), el("span", { className: "n", textContent: `${pc(a.walk)} of ${pc(a.line)}`.replace(" of ", " / ") }));
       row.onclick = () => { view("brief"); void brief(a.area, true, true); };
       return row;
     })),
@@ -313,7 +317,7 @@ async function walk() {
 }
 
 async function tests() {
-  type T = { sets: { name: string; n_answerable: number; n_correct: number; n_refusal_items: number; n_refused: number }[]; sql: { n_queries: number; n_same: number } };
+  type T = { sets: { name: string; n_answerable: number; n_correct: number; n_refusal_items: number; n_refused: number }[]; sql: { n_queries: number; n_same: number }; everyday: { n_answerable: number; n_correct: number; n_refusal_items: number; n_refused: number; n_silent_wrong: number } };
   const box = $("tests");
   let t: T;
   try { t = await load<T>("tests.json"); } catch { return box.replaceChildren(sayNote("The results could not be loaded. Please reload the page.")); }
@@ -321,10 +325,11 @@ async function tests() {
     el("p", { textContent: "Each set of questions was asked once and scored by a separate program. These are the first results, before any of the mistakes were fixed." }),
     table(["Questions", "Right", "Rightly refused"], t.sets.map((s) => [s.name, `${s.n_correct} of ${s.n_answerable}`, `${s.n_refused} of ${s.n_refusal_items}`]), [1, 2]),
     el("p", { className: "note", textContent: "The unseen sets were written by an AI model that was not allowed to see the program. Planners have not tried the tool yet." }),
+    el("p", { textContent: `The version on this page was then asked ${t.everyday.n_answerable + t.everyday.n_refusal_items} everyday questions, also written by AI models, which judged how each was read. ${t.everyday.n_correct} of ${t.everyday.n_answerable} were read as meant, and ${t.everyday.n_refused} of the ${t.everyday.n_refusal_items} that the data cannot answer were refused. ${t.everyday.n_silent_wrong ? `${t.everyday.n_silent_wrong} ${t.everyday.n_silent_wrong === 1 ? "was" : "were"} misread without a sign.` : "None was misread without a sign."}` }),
     el("h3", { textContent: "Why the numbers can be trusted once the question is read correctly" }),
     el("ul", {}, ...[`The SQL of ${t.sql.n_queries} queries was run in a spatial database: ${t.sql.n_same} gave the same answer.`, "This page and the Python tool are asked the same 1,700 questions and more on every change. They must agree on the reading, the SQL and the answer.", "No AI model writes the answer. The page turns words into a checked query, and the plan data give the number."].map((x) => el("li", { textContent: x }))),
     el("h3", { textContent: "What it gets wrong" }),
-    el("ul", {}, ...["Unusual wording can be misread. The page names every word that it did not use, but it can also use a word in the wrong way. Look at \u201cHow I read it\u201d before you use a number.", "It knows zoning, plot ratio, area and distance to stations. It does not know prices, homes, people or future changes, and says so.", "Walks follow OpenStreetMap and come from one calculation. The check on them is that no walk is shorter than the straight line. Nobody has walked them."].map((x) => el("li", { textContent: x }))));
+    el("ul", {}, ...["Unusual wording can be misread. The page names the words that it did not use, apart from common ones, but it can also use a word in the wrong way. Look at \u201cHow I read it\u201d before you use a number.", "It knows zoning, plot ratio, area and distance to stations. It does not know prices, homes, people or future changes, and says so.", "Walks follow OpenStreetMap and come from one calculation. The check on them is that no walk is shorter than the straight line. Nobody has walked them."].map((x) => el("li", { textContent: x }))));
 }
 
 function view(name: string) {

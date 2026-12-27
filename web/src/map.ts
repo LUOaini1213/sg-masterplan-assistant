@@ -52,7 +52,7 @@ export class AnswerMap {
       this.map.addLayer({ id: "places", type: "fill", source: "places", paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.78 } });
       this.map.addLayer({ id: "places-line", type: "line", source: "places", paint: { "line-color": "#41514e", "line-width": ["case", ["==", ["get", "first"], 1], 2.5, 0.6] } });
       this.map.addLayer({ id: "parcels", type: "fill", source: "parcels", paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.85 } });
-      this.map.addLayer({ id: "parcels-line", type: "line", source: "parcels", paint: { "line-color": "#26302e", "line-opacity": 0.75, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.15, 16, 1] } });
+      this.map.addLayer({ id: "parcels-line", type: "line", source: "parcels", paint: { "line-color": "#26302e", "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.15, 14.5, 0.3, 16, 0.75], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.15, 16, 1] } });
       this.map.addLayer({ id: "scope", type: "line", source: "scope", paint: { "line-color": "#115e59", "line-width": 2, "line-dasharray": [3, 2] } });
       this.map.addLayer({ id: "circle", type: "line", source: "circle", paint: { "line-color": "#b3261e", "line-width": 2 } });
       this.map.addLayer({ id: "stations", type: "circle", source: "stations", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 6], "circle-color": "#fff", "circle-stroke-color": "#b3261e", "circle-stroke-width": 2 } });
@@ -136,12 +136,18 @@ export class AnswerMap {
     this.fit([]);
   }
 
+  /** Room for the key where it lies on the map. */
+  private beside() {
+    const over = getComputedStyle(this.legend).position === "absolute" && this.legend.childElementCount > 0, wide = this.map.getContainer().clientWidth;
+    return over && wide > 700 ? this.legend.offsetWidth + 24 : 40;
+  }
+
   private fit(features: Feature[], more: [number, number][] = []) {
     const b = new maplibregl.LngLatBounds();
     const add = (c: unknown): void => { if (Array.isArray(c)) { if (typeof c[0] === "number") b.extend(c as [number, number]); else c.forEach(add); } };
     features.forEach((f) => add(f.geometry.coordinates));
     more.forEach((p) => b.extend(p));
-    this.map.fitBounds(b.isEmpty() ? HOME : b, { padding: 40, maxZoom: 17, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches, duration: 600 });
+    this.map.fitBounds(b.isEmpty() ? HOME : b, { padding: { top: 40, right: 40, bottom: 40, left: this.beside() }, maxZoom: 17, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches, duration: 600 });
   }
 
   async show(a: Answer) {
@@ -162,6 +168,8 @@ export class AnswerMap {
       for (const r of a.rows) { const n = this.plan.index.areas[this.plan.areaOf(r.parcel)].name, t = totals.get(n) ?? { m2: 0, parcels: 0 }; t.m2 += r.m2; t.parcels++; totals.set(n, t); }
       return this.places("areas", totals, q.op === "count" ? "count" : "area", turn);
     }
+    this.set("places", []);                                                          // not the shading of the last answer beside the new one
+    this.key([]);
     const t = await this.plan.table(), features: Feature[] = [];
     const need = new Set(a.rows.filter((r) => !r.shape).map((r) => this.plan.areaOf(r.parcel)));
     const shapes = new Map(await Promise.all([...need].map(async (n) => [n, await this.plan.shapesOf(n)] as const)));
@@ -172,7 +180,6 @@ export class AnswerMap {
       used.set(g.name, g.colour);
       features.push({ type: "Feature", properties: { row: r.parcel, colour: g.colour }, geometry: geometry(s) });
     }
-    this.set("places", []);
     this.set("parcels", features);
     this.set("circle", a.circle ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line(a.circle) } }] : []);
     const inView = this.plan.index.stations.filter(([name]) => (q.near ? name === q.near.station : !!q.access));

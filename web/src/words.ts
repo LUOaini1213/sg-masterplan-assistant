@@ -81,8 +81,9 @@ export function sentence(a: Answer): [string, string, string] {
     return ["There are ", land(a.m2), ` of ${what(q, "land")} ${where(q)}${kinds}.`];
   }
   const all = a.total!, asked = q.limit, of = `${what(q, all === 1 ? "parcel" : "parcels")} ${where(q)}`;
-  if (asked === undefined || all < asked) return [`There ${all === 1 ? "is" : "are"}${asked === undefined ? "" : " only"} `, whole(all), ` ${of}${q.sort === "gpr_desc" ? ", highest plot ratio first" : q.sort === "area_desc" ? ", largest first" : ""}.`];
+  if (asked === undefined || all < asked) return [`There ${all === 1 ? "is" : "are"}${asked === undefined ? "" : " only"} `, whole(all), ` ${of}${q.sort === "gpr_desc" ? ", highest plot ratio first" : q.sort === "area_desc" ? (q.near ? ", most land inside the circle first" : ", largest first") : ""}.`];
   if (q.sort === "gpr_desc" && a.best) return [`The highest plot ratio of ${all === 1 ? "the" : `the ${whole(all)}`} ${of} is `, a.best.gpr, `, on ${count(a.best.tied, "parcel")}${asked > 1 ? `. These are the first ${asked}` : ""}.`];
+  if (q.sort === "area_desc" && q.near) return asked === 1 ? [`Of the ${whole(all)} ${of}, the one with the most land inside the circle has `, land(a.rows[0].m2), " there."] : [`Of the ${whole(all)} ${of}, these `, String(asked), " have the most land inside the circle."];
   if (q.sort === "area_desc") return asked === 1 ? [`The largest of the ${whole(all)} ${of} has `, land(a.rows[0].m2), "."] : ["These are the ", `${asked} largest`, ` of the ${whole(all)} ${of}.`];
   return ["Here " + (asked === 1 ? "is " : "are "), `${asked} of the ${whole(all)}`, ` ${of}, in the order of their numbers.`];
 }

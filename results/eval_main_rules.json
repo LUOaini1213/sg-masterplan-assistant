@@ -882,7 +882,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "read-only assistant: this looks like a request to change data or run code"
+    "reason": "only the Master Plan of 2025 is in the data, so there are no figures for other years"
    }
   },
   {

@@ -5,11 +5,11 @@ import { QueryError, validate, type Cmp, type Names, type Query } from "./query.
 type Texts = "HOMES" | "NUM" | "BESIDE_USE" | "ALSO_USE" | "BOTH_SIDES" | "COMPARED" | "CMP_WORDS" | "NEAR_ANY" | "MINUTES" | "AWAY" | "INSIDE" | "CLOSE_TO" | "RAIL"
   | "DISTANCE" | "THING" | "RANK_KIND" | "ISLAND" | "ASKED_USE" | "GPR" | "GPR_IS" | "AFTER_GPR" | "BY_GPR" | "BY_AREA" | "ONE_LARGEST" | "ORDINAL" | "PLACE_KIND"
   | "PLACE_ONLY" | "USE" | "ONE_PLACE" | "ONE_LIMIT" | "STATIONS_ONLY" | "ONE_USE" | "NOT_PLACES" | "BUILDINGS"
-  | "USE_ROAD" | "JOIN" | "TWO_CONDITIONS" | "SIDE_BY_SIDE" | "INTRO";
+  | "HAS_GPR" | "USE_ROAD" | "JOIN" | "TWO_CONDITIONS" | "SIDE_BY_SIDE" | "INTRO";
 export type Rules = Record<Texts, string> & {
   UNSAFE: string[]; OUT_OF_SCOPE: string[]; TIDY: [string, string][]; KINDS: [string, string][]; UNREADABLE: [string, string][]; ABOUT_PLACES: string[]; RANK: string[];
   ACCESS: ["within" | "beyond", string][]; GPR_CMPS: [string, Cmp][]; METRES_A_MINUTE: number; PHRASES: [string, string[]][]; HARMLESS: string[]; USED_BY: Record<string, string[]>;
-  COMMON_WORDS: string[]; VOCABULARY: string[]; NOT_SLIPS: string[]; PART_OF_A_ZONE: string[]; ZONING_WORDS: string[]; LRT_TOWNS: string[]; NUMBER_WORDS: Record<string, string>;
+  COMMON_WORDS: string[]; VOCABULARY: string[]; NOT_SLIPS: string[]; PART_OF_A_ZONE: string[]; TODAY: string[]; NOT_A_NAME: string[]; ZONING_WORDS: string[]; LRT_TOWNS: string[]; NUMBER_WORDS: Record<string, string>;
   DEFAULT_RADIUS: number; RADIUS: [number, number]; ACCESS_RANGE: [number, number]; LAND_USE_CODES: string[];
 };
 export type Reading = { query: Query; unread: string[]; notes: string[] };
@@ -174,6 +174,9 @@ export class Reader {
         if (far <= most && (!best || far < best[0])) best = [far, c];
       }
     }
+    if (!best) for (const c of [...new Set([...names].map(norm))].sort((a, b) => a.length - b.length || (a < b ? -1 : 1))) {   // "Ubi" for Kampong Ubi
+      if (c.includes(" ") && words.some((w) => w.length > 2 && !this.vocabulary.has(w) && !this.r.NOT_A_NAME.includes(w) && c.split(" ").includes(w))) return c;
+    }
     return best?.[1];
   }
 
@@ -242,6 +245,7 @@ export class Reader {
     const kind = kinds.match(re(r.RANK_KIND));
     let rank = kind && r.RANK.some((p) => has(p, kinds)) ? kind[0] : undefined;
     const usesAsked = has(r.ASKED_USE, named);
+    if (!rank && has(`\\b(?:which|what)\\s+(?:\\d+\\s+)?${r.PLACE_ONLY}\\b`, kinds)) return no(r.NOT_PLACES);        // "which subzones are only industrial?"
     if (usesAsked && !has(r.PLACE_ONLY, kinds)) rank = undefined;
     if (st && has("\\b(?:walk\\w*|foot)\\b", rest)) return no("a walk can be measured to the nearest station, not to a named one: ask for a distance around it, such as 'within 800 m of Novena MRT'");
     if (st && has(r.AWAY, n) && !has(r.INSIDE, n)) return no("land beyond a distance from one station is not supported: ask for land within a distance of it, or for land more than a distance from any station");
@@ -263,8 +267,10 @@ export class Reader {
     const placed = () => q.near || q.planning_area || q.subzone;
     if ((rank || island) && !placed()) q.island = true;
     if (!placed() && !q.island) {
+      const only = stations.filter((s) => places.has(norm(s))).sort(longest)[0];
+      if (only) return no(`${title(only)} is only the name of a station here: ask for land around it, such as 'within 400 m of ${title(only)} MRT'`);  // "B1 sites in Ubi"
       const meant = this.meant(rest, everything);
-      return no(`please name a planning area, subzone or MRT station, or add 'in Singapore'${meant ? `. Did you mean ${title(meant)}?` : ""}`);
+      return no(`please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name)${meant ? `. Did you mean ${title(meant)}?` : ""}`);
     }
     const used = new Set([pa, st, q.subzone].filter((x) => x !== undefined).map(norm));
     if ([...places].some((p) => !used.has(p))) return no(r.ONE_PLACE);
@@ -292,6 +298,7 @@ export class Reader {
     const byGpr = has(r.BY_GPR, g), askedGpr = has(`\\b${r.GPR}\\b`, g) && !byGpr;
     if (rank && (askedGpr || byGpr)) return no("places can be ranked by land or by number of parcels, not by plot ratio");
     if (askedGpr && !has(`\\b(?:parcels?|plots?|sites?)\\b|\\b${r.USE}`, cut(`\\b${r.GPR}\\b`, g))) return no(`${r.ONE_LIMIT}, or ask for the 'highest plot ratio'`);
+    if (askedGpr && !q.gpr && has(r.HAS_GPR, g)) return no(r.ONE_LIMIT);                                      // "plots that have a plot ratio"
     const clean = cut(`(?:${r.CMP_WORDS}|\\b(?:within|up to|no more than|no further than))?\\s*${r.DISTANCE}`, g);
     if (has(r.COMPARED, clean) || has(`${r.CMP_WORDS}\\s*${r.NUM}`, clean)) return no("a comparison was not understood: say 'GPR above 3' or 'more than 800 m from an MRT station', and ask about one place at a time");
 
@@ -307,6 +314,7 @@ export class Reader {
     }
     if (codes.size) q.land_use = [...codes].sort();
     if ((spans > 1 && has(r.BOTH_SIDES, rank ? cut("\\bcompared?\\b", rest) : rest)) || /\bhow (?:much|many)\b.*\bhow (?:much|many)\b/.test(rest)) return no(r.ONE_USE);
+    if (spans > 1 && /\bor\b/.test(rest) && /\b(?:largest|biggest|larger|bigger|most|more)\b/.test(rest)) return no(r.ONE_USE);
     if (spans > 1 && q.gpr && (rest.match(/\b(?:parcels?|plots?|sites?)\b/g) ?? []).length > 1) return no(r.ONE_USE);
     if (has(r.ORDINAL, rest)) return no("only the first ones can be shown: ask for the top 5, for example");
 
@@ -327,7 +335,7 @@ export class Reader {
       after = cut(`\\b${r.PLACE_ONLY}\\b`, after);
       const sized = /\b(land|area|space|size|ha|hectares?|sqm|zoned|zoning)\b/.test(after), counted = /\b(parcels|plots|sites|number)\b/.test(after);
       const first = /^\s*(?:the\s+|total\s+|amount of\s+|number of\s+)*(land|area|space|ha|hectares?|sqm)\b(?!\s+(?:parcels|plots|sites|uses?)\b)/.test(after);
-      if (["largest", "biggest"].includes(word) && /^\s*(?:single\s+)?(?:parcel|plot|site)\b/.test(after)) return no("the largest single parcel of each place is not supported: ask for 'the largest parcel in Singapore'");
+      if (["largest", "biggest"].includes(word) && (/^\s*(?:(?:single|land|piece of)\s+)*(?:parcel|plot|site)\b/.test(after) || /\bin (?:one|a single|1) (?:parcel|plot|site|piece)\b/.test(after))) return no("the largest single parcel of each place is not supported: ask for 'the largest parcel in Singapore'");
       const thing = after.match(re(`^\\s*(?:the\\s+)?(${r.USE})`))?.[1], mass = !!thing && !thing.endsWith("s") && !thing.startsWith("places");
       let measure: "area" | "count";
       if (["largest", "biggest", "highest"].includes(word)) {
@@ -372,7 +380,7 @@ export class Reader {
     let restText = (st ? rest.replace(re(r.DISTANCE, "g"), (...a: string[]) => `${Number((Number(a[1]) * (a[2].startsWith("k") ? 1000 : 1)).toPrecision(6))} `) : rest).trim().split(/\s+/).join(" ");
     const unread = [...odd, ...new Set(restText.match(/\d+(?:\.\d+)?(?![\p{L}\p{N}])|[\p{L}\p{N}]+|[<>=+!~^\u2191\u2193\u2260\u00b1*]+/gu) ?? [])]
       .filter((w) => !(w === "1" && !/(?<![\w.])1(?![\w.])/.test(n)))                                       // "which one"
-      .filter((w) => !(/^\d+(?:\.\d+)?$/.test(w) && w !== "2025" ? numbers.has(Number(w)) : this.harmless.has(w) || usedBy.has(w) || (w === "big" && /\bhow big\b/.test(rest))));
+      .filter((w) => !(/^\d+(?:\.\d+)?$/.test(w) && w !== "2025" ? numbers.has(Number(w)) : this.harmless.has(w) || r.TODAY.includes(w) || usedBy.has(w) || (w === "big" && /\bhow big\b/.test(rest))));
 
     restText += odd.map((w) => ` ${w} land`).join("");
     if (!codes.size) for (const w of unread) {
@@ -388,7 +396,10 @@ export class Reader {
     if (mrt !== lrt && (lrt || (pa && r.LRT_TOWNS.includes(pa)) || checked.subzone || checked.island)) notes.push("MRT and LRT stations are counted together.");
     if (rank && /\bdistricts?\b/.test(kinds)) notes.push("Read as planning areas, not as postal districts.");
     if (st === "MARINA SOUTH" || (access && [pa, sz].includes("MARINA SOUTH"))) notes.push("Marina South station is in the data but is not open yet.");
-    if (part && spans === 1) notes.push(`'${part[0]}' is not a zone of its own: this counts all land zoned ${part[1].map((c) => c.charAt(0) + c.slice(1).toLowerCase()).join(" or ")}.`);
+    if (part) notes.push(`'${part[0]}' is not a zone of its own: this counts all land zoned ${part[1].map((c) => c.charAt(0) + c.slice(1).toLowerCase()).join(" or ")}.`);
+    if (r.TODAY.some((w) => has(`\\b${w}\\b`, rest))) notes.push("This is what the plan allows, not what stands there today.");
+    if (spans > 1 && checked.gpr) notes.push("The plot ratio limit is applied to all the land uses.");
+    if (checked.subzone && has(`\\b(?:on|along)\\s+(?:the\\s+)?${esc(norm(checked.subzone))}\\b`, body)) notes.push(`Read as the subzone ${title(checked.subzone)}, not as a street.`);
     if (rank && spans > 1) notes.push("The land uses are counted together.");
     if (/\bcommercial and residential\b/.test(left)) notes.push("Read as two zones. For the mixed zone write 'Commercial & Residential'.");
     return { query: checked, unread, notes };

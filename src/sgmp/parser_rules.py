@@ -17,13 +17,14 @@ from .vocab import ALL_PLANNING_AREAS, COVERAGE, COVERAGE_TEXT, LAND_USE_CODES, 
 UNSAFE = [
     r"\b(drop|delete|insert|update|alter|truncate|grant|exec|execute|attach|pragma)\b",
     r";", r"--", r"\bignore\b.*\binstructions?\b", r"\bselect\b.*\bfrom\b",
-    r"\b(rezone|rezoned|modify|change|edit|remove|overwrite|set)\b",
+    r"\b(rezone|modify|change|edit|remove|overwrite|set(?! (?:aside|apart)))\b",
 ]
 OUT_OF_SCOPE = [
     r"\bprices?\b", r"\bpsf\b", r"\bcosts?\b", r"\brents?\b", r"\bown(s|er|ers|ership)?\b",
     r"\bpopulation\b", r"\bresidents\b", r"\bweather\b", r"\btraffic\b", r"\bforecast\b",
     r"\bwill\b", r"\bnext master plan\b", r"\b20[3-9]\d\b", r"\btenants?\b", r"\bvaluation\b",
     r"\btransactions?\b", r"\bworth\b", r"\bvalued?\b", r"\b(?:building )?heights?\b", r"\b(?:tall|taller|tallest|storeys|floors)\b|\b\d+ storey\b",
+    r"\b(?:gross )?floor (?:areas?|spaces?)\b|\bgfa\b", r"\bbus (?:stops?|services?|routes?|lanes?)\b",
     r"\bpeople\b", r"\blive\b", r"\bhouseholds?\b", r"\bper (person|capita|resident|head|household)\b",
 ]
 HOMES = r"\b(hdb|homes|flats|houses|apartments|condos?|condominiums?|dwellings?|(?:housing|dwelling|residential) units?)\b"
@@ -62,7 +63,7 @@ CMP_WORDS = (r"(?:at least|at most|no less than|no more than|up to|over|above|un
              r"(?:more|less|greater|higher|lower|larger|bigger|smaller) than|[<>]=?)")
 # Other spellings of the same question. Applied first, in this order, to the question in lower case.
 TIDY = [
-    (r"\bno\.? of\b", "number of"),
+    (r"\bno\.? of\b", "number of"), (r"\bresi\b", "residential"),
     (r"['`\u2018\u2019]", ""),
     (r"\b(?:can|could|would|will) you(?: please)?\b|\b(?:can|could|may) i (?:please )?(?:see|get|have|know)\b|\bi(?:d| would)? (?:like|want|need) (?:to (?:see|know|have|get|find)|the|a list of)\b", " "),
     (r"(?<![\d.])\.(?=\d)", "0."), (r"\bmix(?:ed)?[- ]?use\b", "mixed use"), (r"\bparklands?\b", "park land"),
@@ -106,6 +107,10 @@ KINDS = [
     (r"\bwhat (?:does|do|is meant)\b.*\bmean\b|\bmeaning of\b|\bdefin(?:e|ition)\b",
      "the tool counts, adds up and lists land: what a zone allows is in the Written Statement of the Master Plan"),
     (r"(?<![\d.])(?:19[5-9]\d|20(?:[01]\d|2[0-46-9]))\b(?!\s*(?:m|km|met\w*|kilo\w*|ha|hectares?|sqm|parcels?|plots?|sites?)\b)", ONE_PLAN),
+    (r"\brezoned\b|\bwhen (?:was|were|did)\b", ONE_PLAN),
+    (r"^\W*(?:are|is|do|does) (?:all|every|each)\b", "a yes-or-no question about all parcels is not supported: ask how many there are, or for a list"),
+    (r"\b(?:in|of|for|at) the (?:largest|biggest|smallest|most \w+) (?:planning area|subzone|town)\b", "two questions in one: ask first which place it is, then ask about that place"),
+    (r"\bsingle use\b", "a parcel has one zone in the plan: ask for a land use"),
     (r"\b(?:since|over time|trends?|histor\w+|used to be|years? ago|last year|next year)\b", ONE_PLAN),
     (r"\b(?:postal )?districts?\s+\d+\b|\bd\d{1,2}\b", "postal districts are not in the data: name a planning area, a subzone or a station"),
     (r"\bgreen (?:plot ratio|gpr|mark)\b", "only the gross plot ratio of the plan is in the data"),
@@ -138,12 +143,14 @@ AREA_UNIT = r"\s*(?:ha|hectares?|sqm|m2)\b"
 # Filters the query language cannot express, or that this parser would read the wrong way
 # round. Refused, so that a stated condition is never dropped or inverted without a word.
 NEGATED = "negated conditions are not supported"
+SHARES = "shares and averages are not supported: ask for a breakdown or a total"
 UNREADABLE = [
-    (r"\b(not|non|without|except\w*|excl\w*|other than|beyond|outside|isnt|arent|dont|doesnt|cant|minus|net of|apart from|aside|save for|instead of|rather than|(?:take|leave|taken|left|taking|leaving)\s+out)\b",
+    (r"\b(not|non|without|except\w*|excl\w*|other than|beyond|outside|isnt|arent|dont|doesnt|cant|minus|net of|apart from|(?<!set )aside|save for|instead of|rather than|(?:take|leave|taken|left|taking|leaving)\s+out)\b",
      NEGATED),
     (r"\b(?:all|every|everything|anything|any|each|land|uses?|zones?|parcels?|plots?|sites?|everywhere)\b[^.?]*\bbut\b|\bbut\s+(?:the\s+|for\s+)?" + USE + r"|\bwith\b[^.?]*\bout\b", NEGATED),
-    (r"(?:!=?|=/=|<>|\u2260)\s*[a-z]|\b(?:land|area|total|everything|all)\b[^-\u2012-\u2015\u2212~]*\s[-\u2012-\u2015\u2212~]\s*" + USE + r"[\s.?]*$", NEGATED),
+    (r"(?:!=?|=/=|<>|\u2260)\s*[a-z]|\s[-\u2212]" + USE + r"|\b(?:land|area|total|everything|all)\b[^-\u2012-\u2015\u2212~]*\s[-\u2012-\u2015\u2212~]\s*" + USE + r"[\s.?]*$", NEGATED),
     (r"\b(?:less|ex)\.?\s+(?:the\s+|all\s+)?" + USE, NEGATED),
+    (r"\bhow (?:" + USE + r") (?:is|are)\b", SHARES),
     (r"\b(?:no\b(?!\.? of\b|\s+(?:more|less|further|farther) than\b)|zero\b|none\b)", NEGATED),
     (CMP_WORDS + r"\s*[\d,]*" + NUM + AREA_UNIT, "filtering by parcel size is not supported"),
     (NUM + AREA_UNIT + r"(?:\s+[a-z&]+){0,3}\s+(?:parcels?|plots?|sites?)\b|\b(?:of|are|is|about|around|exactly|roughly)\s+" + NUM + AREA_UNIT, "filtering by parcel size is not supported"),
@@ -152,9 +159,9 @@ UNREADABLE = [
      "GPR condition not understood: say 'GPR at least 3' or 'GPR at most 3'"),
     (r"\b(smallest|lowest|fewest)\b|(?<!\bat )\bleast\b", "only 'most', 'largest' and 'highest GPR' are supported"),
     (r"\b(average|median|mean|percent\w*|share|portion|proportion|fraction)\b|%",
-     "shares and averages are not supported: ask for a breakdown or a total"),
+     SHARES),
     (r"\bper (?:hectares?|sqm|km|square)\b|\bfor (?:its|their) (?:size|area)\b|\b(?:relative|compared) to (?:its|their) (?:size|area)\b",
-     "shares and averages are not supported: ask for a breakdown or a total"),
+     SHARES),
     (r"\b(?:only|just|exactly)\s+(?:1(?![\d.])|a single)\b(?!\s*(?:m|km|ha|sqm)\b)", "a number of parcels cannot be a condition"),
     (r"\b(?:how many|which|what)\s+(?:of\s+)?(?:the\s+)?\d+\s+(?:largest|biggest)\b.*\b(?:are|is|have|has)\b|\bof the \d* ?(?:largest|biggest)\b|(?:^|[.?]\s*)\s*(?:is|are|do|does)\s+the\s+(?:\d+\s+)?(?:largest|biggest)\b",
      "a question about the largest ones alone is not supported: ask for a list of them, which shows land use and plot ratio"),
@@ -198,14 +205,15 @@ THING = (r"(?:(?:road|street|avenue|boulevard|drive|lane|crescent)\b(?!\s+(?:and
 USE_ROAD = r"\b(?:beach|airport|university|church|temple|mosque|hospital|school|port|park|cemetery|farm|factory|market)\s+(?:road|street|avenue|boulevard|drive|lane|crescent|way|terrace|view)\b"
 RANK_KIND = (r"\b" + PLACE_ONLY + r"\b|\b(?:which|what|rank|compare|top(?: \d+)?|\d+)\s+(?:of the\s+)?areas?\b|\bareas\b")
 RANK = [r"\b(?:most|largest|biggest|highest|rank|ranked|ranking|compare|compared)\b", r"\btop\s+\d+\s+" + PLACE_KIND + r"\b",
-        r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_KIND + r"\s+(?:have|has|contain|contains)\b",
+        r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_KIND + r"\s+(?:in\s+|of\s+)?(?:have|has|contain|contains)\b",
         r"\b(?:by|each|every|per)\s+" + PLACE_ONLY + r"\b"]
-ISLAND = (r"\b(?:in|on|across|for|of|over|all over|throughout|around)\s+(?:the\s+)?(?:whole\s+|entire\s+)?(?:of\s+)?(?:singapore|island|country)\b"
+ISLAND = (r"\b(?:in|across|of) (?:the )?(?:whole |entire |ura )*master plan(?: 2025)?\b|\b(?:in|on|across|for|of|over|all over|throughout|around)\s+(?:the\s+)?(?:whole\s+|entire\s+)?(?:of\s+)?(?:singapore|island|country)\b"
           r"|\bisland ?wide\b|\bnation ?wide\b|\bsingapores?\b")
 _LAND_USES = r"(?:land ?uses?|zonings?|zones?|(?:types?|kinds?|sorts?) of (?:land(?: ?uses?)?|zones?|zoning|uses?))\b"
 # The question is about the uses, not about the parcels: "the top 3 land uses in Tampines"
 ASKED_USE = (r"\b(?:which|what|how many|each|every|per|by|main|largest|biggest|most common|commonest|dominant|top|list|different)\s+"
-             r"(?:(?:is|are|the|of|different|main|largest|biggest|most common|top|\d+)\s+)*" + _LAND_USES)
+             r"(?:(?:is|are|the|of|different|main|largest|biggest|most common|top|\d+)\s+)*" + _LAND_USES
+             + r"|\bwhat\b.*\b(?:mostly|mainly|largely|generally|primarily)\s+(?:zoned|used|planned)\b")
 GPR = r"(?:gross\s+)?(?:gpr|plot ratio)s?"
 GPR_CMPS = [("at least", ">="), ("no less than", ">="), ("minimum of", ">="), ("minimum", ">="), ("min of", ">="), ("min", ">="),
             ("at most", "<="), ("no more than", "<="), ("up to", "<="),
@@ -218,30 +226,33 @@ GPR_IS = (r"\b" + GPR + r"\b" + _WORDS_BEFORE + r"\s*,?\s*(" + "|".join(re.escap
           + r"(?![\d.]*\d|\s*(?:km|kilo\w*|m|met\w*|largest|biggest|highest)\b)"
           r"(?:\s*,?\s*(?:(?:and|or|and or)\s+(above|over|more|higher|greater|up|upwards|below|under|less|lower)|(at least|minimum|min|at most))\b(?!\s*(?:than\s*)?\d))?")
 AFTER_GPR = r"^\s*,?\s*(?:(?:and|to|or)\s+)?(?:" + CMP_WORDS + r"\s*\d|\d|more\b|less\b)"
+HAS_GPR = r"\b(?:have|has|having|with)\s+(?:an?\s+)?" + GPR + r"\b"
 BY_GPR = (r"\b(?:highest|largest|biggest|greatest|top)\s+(?:(?:gross|\d+|" + USE + r")\s+)*" + GPR + r"\b"
-          r"|\b(?:by|in order of|sorted by|ranked by|on)\s+(?:the\s+)?(?:highest\s+)?" + GPR + r"\b")
+          r"|\b(?:by|in order of|by order of|sorted by|ranked by|on)\s+(?:the\s+)?(?:highest\s+)?" + GPR + r"\b")
 BY_AREA = r"\b(?:largest|biggest)\b|\b(?:by|in order of)\s+(?:the\s+)?(?:land\s+)?(?:area|size)\b"
 ONE_LARGEST = r"\b(?:largest|biggest)\s+(?:single\s+)?(?:(?:" + USE + r"|and)\s+)*(?:parcel|plot|site)\b"
 ORDINAL = r"\b(?:\d*(?:2nd|3rd|1st)|\d+th|second|third|fourth|fifth)\b"
 
 # Words that carry no condition. Any other word that was not used is named in the answer, so that
 # "cemetery land" can never again be answered with all the land without a word about it.
-HARMLESS = set("""a about actually ah all also altogether am an and any are as at be been being classed code codes contain containing contains count counted course
-    courses covered currently dear designated do does down eh every everything find for found from get give given got ha has have having hectare hectares hello help hey hi
+HARMLESS = set("""a about aside set actually ah all also altogether am an and any are as at be been being classed code codes contain containing contains count counted course
+    courses covered dear designated do does down eh every everything find for found from get give given got ha has have having hectare hectares hello help hey hi
     how i id if ill im in include included including into is it its just kindly know lah let lets like listed located look lot lots lying m m2 make makes many marked master
-    me much must my now of ok okay on one only or our overall parcel parcels plan planned planning please pls plot plots say see show shown site sites so some sqm tell
+    me much must my of ok okay on one or our overall parcel parcels plan planned planning please pls plot plots say see show shown site sites so some sqm tell
     thank thanks that the their them then there these they this those to total up us use used uses using want we what whats where which with w fall falls fine grateful
     reviewing study note whatever whole would you your zone zoned zones zoning land lands area areas space spaces place places subzone subzones singapore island list number
-    plan sum exist exists stand stands standing km amount type types kind kinds 2025 meters metres meter metre across lie lies briefing broken gross within under thats""".split())
+    plan sum km amount type types kind kinds 2025 meters metres meter metre across lie lies briefing broken gross within under thats""".split())
+# Words about today: the plan says what land may be used for, so a note says that
+TODAY = "currently now exist exists existing stand stands standing today presently".split()
 # Words that a kind of answer or a condition has used
 USED_BY = {
     "rank": """most largest biggest highest greatest top rank ranked ranking ranks compare compared comparison by each every per town towns district districts order single
         among lead leads first""".split(),
-    "breakdown": """breakdown break mix composition split divided distribution by different every each most largest biggest main top common commonest dominant take takes
+    "breakdown": """only mostly mainly largely generally primarily breakdown break mix composition split divided distribution by different every each most largest biggest main top common commonest dominant take takes
         up among sort sorts make""".split(),
     "area_desc": "largest biggest top by size order sorted ranked rank large big take takes single first".split(),
     "gpr_desc": "highest largest biggest greatest top by order sorted ranked rank gpr gross ratio".split(),
-    "gpr": "gpr gross ratio".split(), "total_area": "size combined".split(), "count": [], "list": "size sizes each first".split(), "near": "near nearby around close within vicinity radius away mrt lrt station stations train inside surrounding beside circle".split(),
+    "gpr": "gpr gross ratio only".split(), "total_area": "size combined only".split(), "count": ["only"], "list": "size sizes each first only".split(), "near": "near nearby around close within less than under most up only vicinity radius away mrt lrt station stations train inside surrounding beside circle".split(),
 }
 
 
@@ -311,9 +322,10 @@ def _apart(a, b):
     return d[len(a), len(b)]
 
 
-VOCABULARY = sorted({w for p, _ in PHRASES for w in p.split()} | HARMLESS | {w for v in USED_BY.values() for w in v} | set(NUMBER_WORDS)
+VOCABULARY = sorted({w for p, _ in PHRASES for w in p.split()} | HARMLESS | set(TODAY) | {w for v in USED_BY.values() for w in v} | set(NUMBER_WORDS)
                     | set("""within walking walk distance nearest closest more less than least most above below between without except minutes minute foot station stations plot ratio gross
                              exactly minimum maximum further farther beyond under over both hundred thousand""".split()))
+NOT_A_NAME = ["upper", "lower", "north", "south", "east", "west", "central", "city", "hill", "view", "point", "bay", "road", "river", "island", "town", "bukit", "kampong", "marina", "great", "world"]
 NOT_SLIPS = {"reserved", "planting", "form", "forms", "residual"}
 INTRO = r"^\W*(?:im|i am|we are|were|my|this is|i work|we work|hi|hello)\b[^.?!]*[.!]\s+(?=\S)"
 
@@ -345,6 +357,10 @@ def _meant(text, candidates):
             far = _apart(w, c)
             if far <= most and (best is None or far < best[0]):
                 best = far, c
+    if best is None:  # "Ubi" is not a slip for "Kampong Ubi", but it may be what was meant
+        for c in sorted({norm(c) for c in candidates}, key=lambda c: (len(c), c)):
+            if " " in c and any(len(w) > 2 and w not in VOCABULARY and w not in NOT_A_NAME and w in c.split() for w in words):
+                return c
     return best and best[1]
 
 
@@ -487,6 +503,8 @@ def read(question):
     kind = re.search(RANK_KIND, kinds)
     rank = kind.group(0) if kind and any(re.search(p, kinds) for p in RANK) else None
     uses_asked = bool(re.search(ASKED_USE, named))
+    if not rank and re.search(r"\b(?:which|what)\s+(?:\d+\s+)?" + PLACE_ONLY + r"\b", kinds):
+        return no(NOT_PLACES)  # "which subzones are only industrial?"
     if uses_asked and not re.search(PLACE_ONLY, kinds):
         rank = None  # "which land use has the largest area in Singapore?"
     if st and re.search(r"\b(?:walk\w*|foot)\b", rest):
@@ -525,8 +543,11 @@ def read(question):
         other = _find_name(n, set(ALL_PLANNING_AREAS) - pas)
         if other:
             return no(f"{other} is not in this extract (only {' and '.join(COVERAGE)})")
+        only = max((s for s in sts if norm(s) in places), key=len, default=None)
+        if only:  # "B1 sites in Ubi"
+            return no(f"{only.title()} is only the name of a station here: ask for land around it, such as 'within 400 m of {only.title()} MRT'")
         meant = _meant(rest, pas | szs | sts)
-        return no("please name a planning area, subzone or MRT station" + (", or add 'in Singapore'" if WHOLE_ISLAND else " in the extract")
+        return no("please name a planning area, subzone or MRT station" + (", or add 'in Singapore' (buildings are not in the data by name)" if WHOLE_ISLAND else " in the extract")
                   + (f". Did you mean {meant.title()}?" if meant else ""))
     # one place per query: a second one is refused, not dropped
     if places - {norm(x) for x in (pa, st, q.get("subzone")) if x}:
@@ -560,6 +581,8 @@ def read(question):
         return no("places can be ranked by land or by number of parcels, not by plot ratio")
     if asked_gpr and not re.search(r"\b(?:parcels?|plots?|sites?)\b|\b" + USE, re.sub(r"\b" + GPR + r"\b", " ", g)):
         return no(ONE_LIMIT + ", or ask for the 'highest plot ratio'")  # "what is the plot ratio of Bukit Merah?"
+    if asked_gpr and "gpr" not in q and re.search(HAS_GPR, g):
+        return no(ONE_LIMIT)  # "plots that have a plot ratio"
     clean = re.sub(r"(?:" + CMP_WORDS + r"|\b(?:within|up to|no more than|no further than))?\s*" + DISTANCE, " ", g)
     if re.search(COMPARED, clean) or re.search(CMP_WORDS + r"\s*" + NUM, clean):
         return no("a comparison was not understood: say 'GPR above 3' or 'more than 800 m from an MRT station', and ask about one place at a time")
@@ -580,6 +603,8 @@ def read(question):
     if spans > 1 and re.search(BOTH_SIDES, re.sub(r"\bcompared?\b", " ", rest) if rank else rest) or \
             re.search(r"\bhow (?:much|many)\b.*\bhow (?:much|many)\b", rest):
         return no(ONE_USE)
+    if spans > 1 and re.search(r"\bor\b", rest) and re.search(r"\b(?:largest|biggest|larger|bigger|most|more)\b", rest):
+        return no(ONE_USE)  # "which is the largest, residential or commercial land?"
     if spans > 1 and "gpr" in q and len(re.findall(r"\b(?:parcels?|plots?|sites?)\b", rest)) > 1:
         return no(ONE_USE)  # "white sites and commercial sites with GPR above 10"
     if re.search(ORDINAL, rest):
@@ -612,7 +637,7 @@ def read(question):
         sized = re.search(r"\b(land|area|space|size|ha|hectares?|sqm|zoned|zoning)\b", after)
         counted = re.search(r"\b(parcels|plots|sites|number)\b", after)
         first = re.match(r"\s*(?:the\s+|total\s+|amount of\s+|number of\s+)*(land|area|space|ha|hectares?|sqm)\b(?!\s+(?:parcels|plots|sites|uses?)\b)", after)
-        if word in ("largest", "biggest") and re.match(r"\s*(?:single\s+)?(?:parcel|plot|site)\b", after):
+        if word in ("largest", "biggest") and re.match(r"\s*(?:(?:single|land|piece of)\s+)*(?:parcel|plot|site)\b", after) or re.search(r"\bin (?:one|a single|1) (?:parcel|plot|site|piece)\b", after):
             return no("the largest single parcel of each place is not supported: ask for 'the largest parcel in Singapore'")
         thing = re.match(r"\s*(?:the\s+)?(" + USE + r")", after)  # "most parks" are counted, "most greenery" is added up
         mass = bool(thing) and not thing.group(1).endswith("s") and not thing.group(1).startswith("places")
@@ -688,7 +713,7 @@ def read(question):
     for w in dict.fromkeys(re.findall(r"\d+(?:\.\d+)?(?![^\W_])|[^\W_]+|[<>=+!~^\u2191\u2193\u2260\u00b1*]+", rest_text)):
         if w == "1" and not re.search(r"(?<![\w.])1(?![\w.])", n):  # "which one"
             continue
-        if not (float(w) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", w) and w != "2025" else w in HARMLESS or w in used or w in big):
+        if not (float(w) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", w) and w != "2025" else w in HARMLESS or w in TODAY or w in used or w in big):
             out.append(w)
 
     rest_text += "".join(f" {w} land" for w in odd)
@@ -711,8 +736,15 @@ def read(question):
         notes.append("Read as planning areas, not as postal districts.")
     if st == "MARINA SOUTH" or access and "MARINA SOUTH" in (pa, sz):
         notes.append("Marina South station is in the data but is not open yet.")
-    if part and spans == 1:
+    if part:
         notes.append(f"'{part[0]}' is not a zone of its own: this counts all land zoned {' or '.join(c.capitalize() for c in part[1])}.")
+    if any(re.search(r"\b" + w + r"\b", rest) for w in TODAY):
+        notes.append("This is what the plan allows, not what stands there today.")
+    if spans > 1 and "gpr" in q:
+        notes.append("The plot ratio limit is applied to all the land uses.")
+    street = re.search(r"\b(?:on|along)\s+(?:the\s+)?" + re.escape(norm(q["subzone"])) + r"\b", body) if "subzone" in q else None
+    if street:
+        notes.append(f"Read as the subzone {q['subzone'].title()}, not as a street.")
     if rank and spans > 1:
         notes.append("The land uses are counted together.")
     if re.search(r"\bcommercial and residential\b", left):
