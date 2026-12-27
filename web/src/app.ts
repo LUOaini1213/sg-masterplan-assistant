@@ -270,7 +270,7 @@ async function walk() {
   const near = w.within["800"], key = (cls: string, text: string) => el("span", {}, el("i", { className: cls }), text);
   box.replaceChildren(el("h2", { textContent: "Near on the map, far on foot" }),
     el("p", { className: "big" }, "Drawn as a circle, ", el("b", { textContent: pc(near.line) }), " of the land for homes is within 800 m of a station exit. Along streets and paths it is ", el("b", { textContent: pc(near.walk) }), "."),
-    el("p", { textContent: `About ${whole(w.looks_near_ha)} of ${whole(w.homes_ha)} ha look near and are not. Beyond the first 300 m, the walk is typically ${w.median_detour} times the straight line: roads curve, and expressways, canals and private estates have to be walked around.` }),
+    el("p", { textContent: `About ${whole(Math.round(w.looks_near_ha / 50) * 50)} of ${whole(Math.round(w.homes_ha / 50) * 50)} ha look near and are not. Beyond the first 300 m, the walk is typically ${w.median_detour.toFixed(1)} times the straight line. Likely reasons: curved roads, and expressways, canals and walled estates in the way.` }),
     el("h3", { textContent: "Land for homes within 800 m of a station, by planning area" }), el("p", { className: "keys" }, key("foot", "on foot"), key("", "in a straight line")),
     el("div", { className: "gaps" }, ...w.areas.map((a) => {
       const line = el("i"), foot = el("b", { className: "foot" }), straight = el("b");

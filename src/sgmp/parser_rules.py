@@ -55,6 +55,7 @@ KINDS = [
      "the tool counts, adds up and lists land: what a zone allows is in the Written Statement of the Master Plan"),
     (r"(?<![\d.])(?:19[5-9]\d|20(?:[01]\d|2[0-46-9]))\b(?!\s*(?:m|km|met\w*|kilo\w*|ha|hectares?|sqm|parcels?|plots?|sites?)\b)", ONE_PLAN),
     (r"\b(?:since|over time|trends?|histor\w+|used to be|years? ago|last year|next year)\b", ONE_PLAN),
+    (r"\bhow (?:far|close|near)\b", "a distance cannot be asked for as such: ask for land within or beyond a distance from a station"),
     (r"\b(?:which|what|top \d+)\s+(?:(?:mrt|lrt|train)\s+)*stations?\b|\b(?:rank|compare)\b.*\bstations\b",
      "stations cannot be compared: name one station, or compare planning areas or subzones"),
     (r"\bs?\d{6}\b|\b(?:blk|block)\s+\d+|\bpostal\b"
@@ -77,14 +78,14 @@ UNREADABLE = [
     (r"\b(smallest|lowest|fewest)\b|(?<!\bat )\bleast\b", "only 'most', 'largest' and 'highest GPR' are supported"),
     (r"\b(average|median|mean|percent\w*|share|proportion|fraction)\b|%",
      "shares and averages are not supported: ask for a breakdown or a total"),
-    (r"\bfar (away )?from (?:an?|any|the nearest|the closest)\b", "please give a distance, e.g. 'more than 800 m from an MRT station'"),
+    (r"\bfar (away )?from (?:an?|any|the nearest|the closest|the|mrts?|lrts?|(?:mrt|lrt|train) stations?|stations?)\b", "please give a distance, e.g. 'more than 800 m from an MRT station'"),
 ]
 
 
 RAIL = r"(?:mrt|lrt|station)"
 DISTANCE = NUM + r"\s*(km|kilometres?|kilometers?|m|metres?|meters?)\b"
 # "an MRT station", "the nearest station", "any MRT or LRT station": no station in particular
-_RAIL_WORDS = r"(?:(?:mrt|lrt|train|rail|or|and)\s+)*(?:stations?|mrts?|lrts?)\b"
+_RAIL_WORDS = r"(?:(?:mrt|lrt|train|rail|or|and)\s+)*(?:stations?|mrts?|lrts?)\b(?!\s+at\b)"
 ANY_STATION = r"(?:(?:any|an|a|the|its|their|nearest|closest)\s+)*" + _RAIL_WORDS
 ON_FOOT = r"(?:\s+(?:away\s+)?(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot))?"
 MINUTES = r"\b(?:an?\s+)?(\d+)\s*min(?:ute)?s?(?:\s+of)?\s+(?:walk(?:ing)?(?:\s+distance)?|on foot|by foot)\b"
@@ -92,13 +93,13 @@ METRES_A_MINUTE = 80
 # Beyond a distance from one named station, or far from it: the circle has only an inside
 AWAY = (r"(?<!\bno )(?<!\bnot )\b(?:more than|over|above|further than|farther than|greater than|at least|minimum(?: of)?|beyond|outside)\s+" + DISTANCE
         + r"|\b(?:away|far|further|farther)\s+(?:away\s+)?from\b")
-INSIDE = r"\b(?:within|less than|under|up to|at most|no more than|no further than)\s+" + DISTANCE
+INSIDE = r"\b(?:within|less than|closer than|nearer than|under|up to|at most|no more than|no further than)\s+" + DISTANCE
 CLOSE_TO = r"\b(?:near|nearby|around|close to|next to|beside|surrounding|vicinity of)\s+(?:the\s+)?"
 COMPARED = r"\b(?:more|less|fewer|greater|higher|lower|larger|bigger|smaller)\b(?:\s+[a-z&]+){0,3}?\s+than\b"
 ACCESS = [
-    ("beyond", r"\b(?:more than|over|further than|farther than|greater than|beyond|at least|outside(?: of)?|not within)\s+"
+    ("beyond", r"(?<!\bno )(?<!\bnot )\b(?:more than|over|further than|farther than|greater than|beyond|at least|outside(?: of)?|not within)\s+"
      + DISTANCE + ON_FOOT + r"\s+(?:away\s+)?(?:of|from|to)\s+" + ANY_STATION),
-    ("within", r"\b(?:within|less than|under|at most|up to|no more than|not more than|no further than|inside)\s+"
+    ("within", r"\b(?:within|less than|closer than|nearer than|under|at most|up to|no more than|not more than|no further than|inside)\s+"
      + DISTANCE + ON_FOOT + r"\s+(?:of|from|to)\s+" + ANY_STATION),
 ]
 NEAR_ANY = (r"\b(?:(?:within\s+)?walking distance|near|close to|next to|around)\s+(?:of\s+|to\s+|from\s+)?"

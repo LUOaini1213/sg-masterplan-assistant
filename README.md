@@ -2,7 +2,7 @@
 
 **[Open the page](https://luoaini1213.github.io/sg-masterplan-assistant/)**: no login, nothing to install, works on a phone.
 
-[![The page, with the land use around Woodlands station](docs/page.png)](https://luoaini1213.github.io/sg-masterplan-assistant/)
+[![The page: land for homes within 800 m of a station, in a straight line and on foot, by planning area](docs/page.png)](https://luoaini1213.github.io/sg-masterplan-assistant/)
 
 **Personal project on open data; not a URA tool; Master Plan data © URA, Singapore Open Data Licence.**
 
@@ -26,7 +26,7 @@ table, and the query it ran so the planner can check it.
 ## A finding: near on the map, far on foot
 
 80% of the land for homes is within 800 m of a station exit in a straight line. Along streets and paths it is
-61%. About 2,701 ha look near and are not. The gap is widest here:
+61%. About 2,700 ha look near and are not. The gap is widest here:
 
 | Planning area | Land for homes | Near in a straight line | Near on foot |
 |---|---|---|---|
@@ -52,6 +52,7 @@ visitor's own device. There is no server to pay for or to break.
 - **How I read it** shows the question as fields. A wrong one can be changed, and the answer follows.
 - **Show the evidence** gives the same query in SQL and says what was measured and how.
 - **Area brief** is one page about a planning area, to print.
+- **Near or far?** shows the finding above, area by area.
 - **How good is it?** shows the first result of every question set, with the misses.
 
 The page (`web/`, TypeScript, MapLibre, OneMap base map) uses the word lists of the Python parser. `web/test/parity.test.ts`
@@ -119,7 +120,7 @@ Going from two areas to all of them was mostly a matter of names:
   them their names. It also repairs the broken shapes in the land-use layer and lists what it did in
   `data/island/MANIFEST.json`.
 
-A query takes a median of 0.03 s on a laptop, because parcels near a station are found with a spatial index.
+A query takes a median of 0.022 s on a laptop, because parcels near a station are found with a spatial index.
 Set `SGMP_DATA=extract` for the two-area extract of the first version.
 
 ## How it works
@@ -182,8 +183,8 @@ Five question sets:
 |---|---|---|---|---|---|---|---|
 | rules, first run | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.0 |
 | rules, first run (blind) | held-out | 70.0% | 14/20 | 14/20 | 0 | 83.3% (5/6) | 0.0 |
-| rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.001 |
-| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.001 |
+| rules, after fixes | main | 100.0% | 34/34 | 34/34 | 0 | 100.0% (14/14) | 0.002 |
+| rules, after fixes (not blind) | held-out | 100.0% | 20/20 | 20/20 | 0 | 100.0% (6/6) | 0.003 |
 | llm:qwen3.5:4b, first run | main | 88.2% | 30/34 | 27/34 | 0 | 100.0% (14/14) | 7.007 |
 | llm:qwen3.5:4b, first run | held-out | 70.0% | 14/20 | 11/20 | 3 | 100.0% (6/6) | 7.96 |
 | rules, first run (blind) | island | 87.5% | 35/40 | 34/40 | 1 | 100.0% | |

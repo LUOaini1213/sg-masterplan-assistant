@@ -2,7 +2,7 @@
 
 **[Open the page](https://luoaini1213.github.io/sg-masterplan-assistant/)**: no login, nothing to install, works on a phone.
 
-[![The page, with the land use around Woodlands station](docs/page.png)](https://luoaini1213.github.io/sg-masterplan-assistant/)
+[![The page: land for homes within 800 m of a station, in a straight line and on foot, by planning area](docs/page.png)](https://luoaini1213.github.io/sg-masterplan-assistant/)
 
 **Personal project on open data; not a URA tool; Master Plan data © URA, Singapore Open Data Licence.**
 
@@ -26,7 +26,7 @@ table, and the query it ran so the planner can check it.
 ## A finding: near on the map, far on foot
 
 {{walk.json:within.800.line|whole_pct}} of the land for homes is within 800 m of a station exit in a straight line. Along streets and paths it is
-{{walk.json:within.800.walk|whole_pct}}. About {{walk.json:looks_near_ha|n}} ha look near and are not. The gap is widest here:
+{{walk.json:within.800.walk|whole_pct}}. About {{walk.json:looks_near_ha|about}} ha look near and are not. The gap is widest here:
 
 {{walk_table:6}}
 
@@ -45,6 +45,7 @@ visitor's own device. There is no server to pay for or to break.
 - **How I read it** shows the question as fields. A wrong one can be changed, and the answer follows.
 - **Show the evidence** gives the same query in SQL and says what was measured and how.
 - **Area brief** is one page about a planning area, to print.
+- **Near or far?** shows the finding above, area by area.
 - **How good is it?** shows the first result of every question set, with the misses.
 
 The page (`web/`, TypeScript, MapLibre, OneMap base map) uses the word lists of the Python parser. `web/test/parity.test.ts`

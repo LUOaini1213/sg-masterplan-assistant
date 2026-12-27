@@ -36,6 +36,8 @@ def fmt(val, kind):
     if kind == "pct":
         val = val * 100
         return f"{val:.1f}%"
+    if kind == "about":
+        return f"{round(val / 50) * 50:,}"
     if kind == "whole_pct":
         return f"{val:.0%}"
     if kind == "ha":

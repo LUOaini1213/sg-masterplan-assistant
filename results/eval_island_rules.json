@@ -11,8 +11,8 @@
  "question_set": "island",
  "area_rtol": 0.001,
  "questions_sha256": "3e4e2bfb831df2bcd625165eb4afe48bf8b25da3c7ed38c225d59a86337e9b52",
- "median_seconds_to_run_a_query": 0.03,
- "slowest_seconds": 0.36,
+ "median_seconds_to_run_a_query": 0.022,
+ "slowest_seconds": 0.287,
  "data": {
   "landuse": 113369,
   "planning_areas": 55,

@@ -267,6 +267,11 @@ def test_the_walk_is_longer_than_the_line():
     ("residential land by subzone in Bedok", {"op": "rank", "by": "subzone", "measure": "area", "planning_area": "BEDOK", "land_use": R}),
     ("hotels near Orchard", {"op": "list", "land_use": ["HOTEL"], "near": {"station": "ORCHARD", "radius_m": 400.0}}),
     ("parks no more than 500 m from Bishan MRT", {"op": "list", "land_use": ["PARK"], "near": {"station": "BISHAN", "radius_m": 500.0}}),
+    ("residential land closer than 500 m to an MRT station in Yishun",
+     {"op": "list", "planning_area": "YISHUN", "land_use": R, "access": {"cmp": "within", "distance_m": 500.0}}),
+    ("parks no more than 500 m away from the MRT at Bishan", {"op": "list", "land_use": ["PARK"], "near": {"station": "BISHAN", "radius_m": 500.0}}),
+    ("residential land in Yishun no more than 500 m from an MRT station",
+     {"op": "list", "planning_area": "YISHUN", "land_use": R, "access": {"cmp": "within", "distance_m": 500.0}}),
     ("How many km2 of residential land in AMK", {"op": "total_area", "planning_area": "ANG MO KIO", "land_use": R}),
     ("residential land in Singapore within a five-minute walk of an MRT station, in ha",
      {"op": "total_area", "island": True, "land_use": R, "access": {"cmp": "within", "distance_m": 400.0, "by": "walk"}}),
@@ -284,7 +289,8 @@ def test_wordings_that_a_review_found_misread(question, query):
     ("How much industrial land did Woodlands have in 2019?", "other years"), ("Is 238 Orchard Road residential?", "addresses"),
     ("what does white site mean", "Written Statement"), ("which station has the most residential land within 400 m", "stations cannot be compared"),
     ("residential parcels in Queenstwon", "Did you mean Queenstown?"), ("residential parcels above 3 in Bishan", "comparison"),
-    ("land use mix of each planning area", "one place at a time"),
+    ("land use mix of each planning area", "one place at a time"), ("how far is Punggol from the nearest MRT", "a distance cannot be asked for"),
+    ("which area has the most land far from MRT", "please give a distance"),
     ("parcels in Bedok with GPR below 5 and over 3", "one threshold"), ("Which hotels in Orchard are taller than 20 storeys?", "out of scope"),
 ])
 def test_questions_that_are_now_refused_with_their_own_reason(question, why):
