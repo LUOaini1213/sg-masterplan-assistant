@@ -1,6 +1,6 @@
-"""The third question set: the whole island, written by someone who had not seen the parser, asked once.
+"""The third to sixth question sets: the whole island, written without sight of the parser, asked once.
 
-python eval/run_island.py [--out NAME]     writes results/NAME.json (default eval_island_rules)
+python eval/run_island.py [--set island2 | island3 | island4] [--out NAME]     writes results/NAME.json (default eval_<set>_rules)
 
 The answer key comes from compute_expected.py (plain shapely, none of this tool's code).
 """
@@ -23,9 +23,11 @@ from sgmp.scoring import AREA_RTOL, score_item, summarise  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="eval_island_rules")
+    ap.add_argument("--set", choices=["island", "island2", "island3", "island4"], default="island")
+    ap.add_argument("--out")
     a = ap.parse_args()
-    f = ROOT / "eval" / "island_questions.jsonl"
+    a.out = a.out or f"eval_{a.set}_rules"
+    f = ROOT / "eval" / f"{a.set}_questions.jsonl"
     items = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()]
     parcels, stations = island()
     parser_rules.parse("count parcels in Bedok")  # loads the data, so that the times below are those of a question
@@ -41,7 +43,7 @@ def main():
         outcomes.append({"id": it["id"], "question": it["question"], "refuse": refuse, "outcome": outcome,
                          "detail": detail, "parsed": parsed} | ({} if refuse else {"gold": gold, "same_query": parsed == gold}))
     s = summarise(outcomes) | {
-        "parser": "rules", "question_set": "island", "area_rtol": AREA_RTOL,
+        "parser": "rules", "question_set": a.set, "area_rtol": AREA_RTOL,
         "questions_sha256": hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
         "median_seconds_to_run_a_query": round(sorted(secs)[len(secs) // 2], 3), "slowest_seconds": round(max(secs), 3),
         "data": json.loads((ROOT / "data" / "island" / "MANIFEST.json").read_text(encoding="utf-8"))["counts"],

@@ -36,6 +36,10 @@ def fmt(val, kind):
     if kind == "pct":
         val = val * 100
         return f"{val:.1f}%"
+    if kind == "about":
+        return f"{round(val / 100) * 100:,}"
+    if kind == "whole_pct":
+        return f"{val:.0%}"
     if kind == "ha":
         return f"{val / 1e4:,.2f}"
     if kind == "n":
@@ -72,6 +76,32 @@ def same_query(name):
     return f"{sum(norm(o['parsed']) == norm(o['gold']) for o in rows)}/{len(rows)}"
 
 
+UNSEEN = [f"eval_{s}_rules_first_run.json" for s in ("heldout", "island", "island2", "island3", "island4")]
+
+
+def unseen(key):
+    """Added up over the first runs of all sets that were written without sight of the parser."""
+    keys = ("n_answerable", "n_refusal_items") if key == "n_all" else (key,)
+    return str(sum(_results(f)[k] for f in UNSEEN for k in keys))
+
+
+def walk_table(rows):
+    out = ["| Planning area | Land for homes | Within 800 m in a straight line | Within 800 m on foot |", "|---|---|---|---|"]
+    big = sorted((r for r in _results("walk.json")["areas"] if r["ha"] >= 200), key=lambda r: r["walk"] - r["line"])
+    for r in big[:int(rows)]:
+        out.append(f"| {r['area'].title()} | {r['ha']:,.0f} ha | {r['line']:.0%} | about {r['walk']:.0%} ({r['walk_low']:.0%} to {r['walk_high']:.0%}) |")
+    return "\n".join(out)
+
+
+def walk_gap():
+    w = _results("walk.json")["within"]["800"]
+    return f"{w['line'] - w['walk_high']:.0%} to {w['line'] - w['walk_low']:.0%}"
+
+
+def wordings():
+    return str(sum(1 for _ in (ROOT / "tests_island" / "wordings.jsonl").open(encoding="utf-8")))
+
+
 def render(template):
     def sub(m):
         spec = m.group(1).strip()
@@ -79,6 +109,14 @@ def render(template):
             return failures_table(spec.split(":", 1)[1])
         if spec.startswith("mutants:"):
             return mutants_table(spec.split(":", 1)[1])
+        if spec.startswith("unseen:"):
+            return unseen(spec.split(":", 1)[1])
+        if spec.startswith("walk_table:"):
+            return walk_table(spec.split(":", 1)[1])
+        if spec == "walk_gap:":
+            return walk_gap()
+        if spec == "wordings:":
+            return wordings()
         if spec.startswith("same_query:"):
             return same_query(spec.split(":", 1)[1])
         path, _, kind = spec.partition("|")

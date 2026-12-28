@@ -22,6 +22,12 @@ def summary_line(res):
         return f"{res.value:,.0f} m2 ({res.value / 1e4:,.2f} ha) across {len(res.parcels)} parcels"
     if q["op"] == "breakdown":
         return f"{len(res.table)} land-use codes, {res.table['area_m2'].sum() / 1e4:,.2f} ha in total"
+    if q["op"] == "rank":
+        if not len(res.table):
+            return "no parcels found"
+        top = res.table.iloc[0]
+        return (f"{top.iloc[0]} comes first with {int(top['parcels'])} parcels, {top['area_ha']:,.2f} ha; "
+                f"{len(res.table)} {'planning areas' if q['by'] == 'planning_area' else 'subzones'} listed")
     return f"{res.value} parcels listed"
 
 
@@ -32,8 +38,9 @@ def query_text(question, res, parser_name):
              f"Answer: {summary_line(res)}",
              "Units: area in square metres (m2) and hectares (ha), computed in SVY21 (EPSG:3414).",
              "GPR = gross plot ratio as zoned; LND/EVA/SDP/NA codes are not numeric.",
-             "Near-station queries: a parcel counts if it touches the buffer; its area is "
-             "only the part inside the buffer.",
+             *(["Around a named station only the part of a parcel inside the circle is counted."] if "near" in res.query else []),
+             *(["Distance to any station: a parcel is measured from its nearest edge to the nearest exit and counts as a whole."]
+               if "access" in res.query else []),
              f"Data: {DATA_VINTAGE}. Coverage: {'all planning areas' if WHOLE_ISLAND else ', '.join(COVERAGE) + ' only'}.",
              "Parcels are assigned to a planning area/subzone by their representative point."]
     lines += [f"Warning: {w}" for w in res.warnings]

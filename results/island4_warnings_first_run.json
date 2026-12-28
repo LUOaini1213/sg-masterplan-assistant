@@ -1,0 +1,16 @@
+{
+ "parser": "62227e7",
+ "answers": 39,
+ "wrong": 1,
+ "wrong_and_warned": 1,
+ "right_and_warned": 1,
+ "words": {
+  "Y08": [
+   "under"
+  ],
+  "Y51": [
+   "5",
+   "hundred"
+  ]
+ }
+}

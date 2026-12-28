@@ -1,0 +1,4 @@
+# On top of requirements.txt, for scripts/build_walk_network.py (lxml), scripts/build_walk.py (scipy) and scripts/check_sql.py duckdb (duckdb)
+scipy>=1.11
+lxml>=4.9
+duckdb>=1.5

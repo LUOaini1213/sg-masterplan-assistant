@@ -11,13 +11,14 @@
  "question_set": "island",
  "area_rtol": 0.001,
  "questions_sha256": "3e4e2bfb831df2bcd625165eb4afe48bf8b25da3c7ed38c225d59a86337e9b52",
- "median_seconds_to_run_a_query": 0.018,
+ "median_seconds_to_run_a_query": 0.021,
  "slowest_seconds": 0.291,
  "data": {
-  "landuse": 113394,
+  "landuse": 113369,
   "planning_areas": 55,
   "subzones": 332,
-  "mrt_stations": 188
+  "mrt_stations": 188,
+  "station_exits": 624
  },
  "outcomes": [
   {
@@ -632,7 +633,8 @@
     "subzone": "JOO KOON",
     "land_use": [
      "UTILITY"
-    ]
+    ],
+    "limit": 20
    },
    "gold": {
     "op": "list",
@@ -642,7 +644,7 @@
     ],
     "limit": 20
    },
-   "same_query": false
+   "same_query": true
   },
   {
    "id": "I29",
@@ -682,7 +684,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "read-only assistant: this looks like a request to change data or run code"
+    "reason": "only the Master Plan of 2025 is in the data, so there are no figures for other years"
    }
   },
   {
@@ -793,7 +795,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "please name a planning area, subzone or MRT station"
+    "reason": "please name a planning area, subzone or MRT station, or add 'in Singapore' (buildings are not in the data by name). Did you mean Kebun Bahru?"
    }
   },
   {
@@ -874,7 +876,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+    "reason": "only the Master Plan of 2025 is in the data, so there are no figures for other years"
    }
   },
   {
@@ -1080,7 +1082,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "GPR condition not understood: give one threshold, e.g. 'GPR above 3'"
+    "reason": "a range between two numbers or places is not supported: give one limit and one place"
    }
   },
   {

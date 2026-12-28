@@ -11,14 +11,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["SGMP_DATA"] = "island"
-from sgmp.data import load  # noqa: E402
+from sgmp.data import load, walk_distance  # noqa: E402
 from sgmp.dsl import to_sql, validate  # noqa: E402
 from sgmp.engine import execute  # noqa: E402
 
 TABLES = """
-CREATE TABLE mp2025_landuse (objectid integer PRIMARY KEY, lu_desc text NOT NULL, gpr text, gpr_numeric double precision,
+CREATE TABLE mp2025_landuse (objectid integer PRIMARY KEY, lu_desc text NOT NULL, gpr text, gpr_numeric double precision, walk_m double precision,
                              planning_area text NOT NULL, subzone text NOT NULL, geom {geom} NOT NULL);
 CREATE TABLE mrt_stations (station text PRIMARY KEY, geom {geom} NOT NULL);
+CREATE TABLE station_exits (station text NOT NULL, geom {geom} NOT NULL);
 """
 INDEXES = """
 CREATE INDEX landuse_geom ON mp2025_landuse USING gist (geom);
@@ -35,18 +36,34 @@ QUERIES = [
     {"op": "list", "near": {"station": "NOVENA", "radius_m": 500}, "land_use": ["HEALTH & MEDICAL CARE"], "sort": "area_desc"},
     {"op": "list", "planning_area": "QUEENSTOWN", "sort": "gpr_desc", "limit": 15},
     {"op": "list", "planning_area": "BEDOK", "land_use": ["PARK"], "sort": "area_desc", "limit": 5},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["BUSINESS 2"], "limit": 5},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 800}},
+    {"op": "rank", "by": "subzone", "planning_area": "BEDOK", "measure": "count", "land_use": ["PLACE OF WORSHIP"]},
+    {"op": "rank", "by": "subzone", "island": True, "gpr": {"cmp": ">=", "value": 10}, "limit": 10},
+    {"op": "total_area", "planning_area": "PUNGGOL", "land_use": ["RESIDENTIAL"], "access": {"cmp": "within", "distance_m": 400}},
+    {"op": "count", "subzone": "SELETAR HILLS", "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 1000}},
+    {"op": "breakdown", "planning_area": "TUAS", "access": {"cmp": "beyond", "distance_m": 1500}},
+    {"op": "breakdown", "island": True},
+    {"op": "total_area", "planning_area": "TANGLIN", "land_use": ["RESIDENTIAL"], "access": {"cmp": "within", "distance_m": 800, "by": "walk"}},
+    {"op": "rank", "by": "planning_area", "island": True, "land_use": ["RESIDENTIAL"], "access": {"cmp": "beyond", "distance_m": 800, "by": "walk"}},
+    {"op": "list", "island": True, "land_use": ["WHITE"], "sort": "area_desc", "limit": 20},
 ]
 
 
 def rows():
-    lu = load()["landuse"]
+    lu, walk = load()["landuse"], [None if x != x else float(x) for x in walk_distance()]
     num = [None if x != x else float(x) for x in lu.GPR_NUM.astype(float)]
-    return list(zip(lu.OBJECTID.astype(int).tolist(), lu.LU_DESC, lu.GPR, num, lu.PLN_AREA_N, lu.SUBZONE_N, lu.geometry.to_wkb()))
+    return list(zip(lu.OBJECTID.astype(int).tolist(), lu.LU_DESC, lu.GPR, num, walk, lu.PLN_AREA_N, lu.SUBZONE_N, lu.geometry.to_wkb()))
 
 
 def stations():
     st = load()["stations"]
     return list(zip(st.STATION, st.geometry.to_wkb()))
+
+
+def exits():
+    ex = load()["exits"]
+    return list(zip(ex.STATION, ex.geometry.to_wkb()))
 
 
 def duckdb_run():
@@ -55,11 +72,13 @@ def duckdb_run():
     con = duckdb.connect()
     con.execute("LOAD spatial")
     con.execute(TABLES.format(geom="geometry"))
-    names = ["objectid", "lu_desc", "gpr", "gpr_numeric", "planning_area", "subzone", "wkb"]
+    names = ["objectid", "lu_desc", "gpr", "gpr_numeric", "walk_m", "planning_area", "subzone", "wkb"]
     lu = pd.DataFrame(rows(), columns=names)  # noqa: F841  (read by the next statement)
     st = pd.DataFrame(stations(), columns=["station", "wkb"])  # noqa: F841
     con.execute("INSERT INTO mp2025_landuse SELECT * REPLACE (ST_GeomFromWKB(wkb) AS wkb) FROM lu")
     con.execute("INSERT INTO mrt_stations SELECT station, ST_GeomFromWKB(wkb) FROM st")
+    ex = pd.DataFrame(exits(), columns=["station", "wkb"])  # noqa: F841
+    con.execute("INSERT INTO station_exits SELECT station, ST_GeomFromWKB(wkb) FROM ex")
     return lambda sql: con.execute(sql).fetchall()
 
 
@@ -67,10 +86,10 @@ def postgis_run(dsn):
     import psycopg
     con = psycopg.connect(dsn, autocommit=True)
     con.execute("CREATE EXTENSION IF NOT EXISTS postgis")
-    con.execute("DROP TABLE IF EXISTS mp2025_landuse, mrt_stations")
+    con.execute("DROP TABLE IF EXISTS mp2025_landuse, mrt_stations, station_exits")
     con.execute(TABLES.format(geom="geometry(Geometry, 3414)"))
     with con.cursor() as cur:
-        for table, data in (("mp2025_landuse", rows()), ("mrt_stations", stations())):
+        for table, data in (("mp2025_landuse", rows()), ("mrt_stations", stations()), ("station_exits", exits())):
             with cur.copy(f"COPY {table} FROM STDIN") as copy:
                 for r in data:
                     copy.write_row([*r[:-1], _ewkb(r[-1])])
@@ -101,15 +120,14 @@ def same(q, got):
         return got[0][0] == r.value
     if q["op"] == "total_area":
         return close(got[0][0] or 0.0, r.value)
-    if q["op"] == "breakdown":
-        return [(g[0], g[1]) for g in got] == list(zip(r.table.LU_DESC, r.table.parcels)) and \
+    if q["op"] in ("breakdown", "rank"):
+        return [(g[0], g[1]) for g in got] == list(zip(r.table.iloc[:, 0], r.table.parcels)) and \
             all(close(g[2], a) for g, a in zip(got, r.table.area_m2))
     return [g[0] for g in got] == r.table.OBJECTID.tolist() and all(close(g[3], a) for g, a in zip(got, r.table.AREA_M2))
 
 
 def queries():
-    f = ROOT / "eval" / "island_questions.jsonl"
-    asked = [json.loads(x)["gold"] for x in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
+    asked = [json.loads(x)["gold"] for f in ("island", "island2", "island3", "island4") for x in (ROOT / "eval" / f"{f}_questions.jsonl").read_text(encoding="utf-8").splitlines()]
     return QUERIES + [q for q in asked if q["op"] != "refuse"]
 
 

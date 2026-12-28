@@ -22,6 +22,6 @@ GROUP BY lu_desc ORDER BY area_m2 DESC
 Answer: 13 land-use codes, 50.18 ha in total
 Units: area in square metres (m2) and hectares (ha), computed in SVY21 (EPSG:3414).
 GPR = gross plot ratio as zoned; LND/EVA/SDP/NA codes are not numeric.
-Near-station queries: a parcel counts if it touches the buffer; its area is only the part inside the buffer.
+Around a named station only the part of a parcel inside the circle is counted.
 Data: URA Master Plan 2025 Land Use Layer (gazetted 1 Dec 2025), data.gov.sg d_a8c3546b26712e35021f3a681d0353ae. Coverage: BISHAN, DOWNTOWN CORE only.
 Parcels are assigned to a planning area/subzone by their representative point.

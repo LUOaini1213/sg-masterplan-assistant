@@ -1,0 +1,64 @@
+{
+ "parser": "27970da",
+ "answers": 44,
+ "wrong": 8,
+ "wrong_and_warned": 8,
+ "right_and_warned": 7,
+ "words": {
+  "X05": [
+   "half",
+   "kilometre"
+  ],
+  "X13": [
+   "like",
+   "see",
+   "singapores",
+   "broken"
+  ],
+  "X25": [
+   "amount"
+  ],
+  "X26": [
+   "divided",
+   "among"
+  ],
+  "X27": [
+   "worth"
+  ],
+  "X33": [
+   "3"
+  ],
+  "X42": [
+   "kindly"
+  ],
+  "X46": [
+   "4"
+  ],
+  "X47": [
+   "taller",
+   "storeys",
+   "20"
+  ],
+  "X48": [
+   "student",
+   "working",
+   "project"
+  ],
+  "X50": [
+   "say"
+  ],
+  "X54": [
+   "pls"
+  ],
+  "X55": [
+   "single"
+  ],
+  "X58": [
+   "see"
+  ],
+  "X59": [
+   "make",
+   "take"
+  ]
+ }
+}

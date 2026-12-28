@@ -10,7 +10,7 @@
  "parser": "rules",
  "question_set": "heldout",
  "area_rtol": 0.001,
- "median_seconds_per_question": 0.001,
+ "median_seconds_per_question": 0.008,
  "outcomes": [
   {
    "id": "H01",
@@ -509,7 +509,7 @@
    "detail": "",
    "parsed": {
     "op": "refuse",
-    "reason": "out of scope: only Master Plan 2025 zoning, GPR and parcel area are available"
+    "reason": "areas are given in hectares or square metres, and distances in metres or kilometres"
    }
   },
   {
