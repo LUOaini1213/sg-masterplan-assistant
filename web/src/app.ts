@@ -339,6 +339,8 @@ function view(name: string) {
 }
 
 async function route() {
+  const first = opening;                                                                                 // over at once: the map of the first answer can take seconds
+  opening = false;
   const [, kind, value] = location.hash.match(/^#(q|x|brief|walk|tests)=?(.*)$/) ?? [];
   let v = value ?? "";
   try { v = decodeURIComponent(v); } catch { /* "50% of land" typed into the address: read it as it is */ }
@@ -357,8 +359,8 @@ async function route() {
     return say([sayNote("This link does not hold a question that the page can read. Ask one above.")]);  // never show text from a link
   }
   if (kind === "q" && v) return ask(v.slice(0, 300), false);
-  const typed = opening ? $<HTMLInputElement>("question").value.trim() : "";                              // typed while the data came in
-  if (opening && (waiting || typed)) return waiting ? ask(typed || EXAMPLES[0][1]) : say([el("p", { textContent: "Ready. Press Ask." })]);
+  const typed = first ? $<HTMLInputElement>("question").value.trim() : "";                                // typed while the data came in
+  if (first && (waiting || typed)) return waiting ? ask(typed || EXAMPLES[0][1]) : say([el("p", { textContent: "Ready. Press Ask." })]);
   return ask(EXAMPLES[0][1], false);
 }
 
@@ -402,7 +404,6 @@ async function start() {
   addEventListener("beforeprint", () => { $("printed").textContent = `Ask the Plan, printed on ${new Date().toLocaleDateString("en-SG", { day: "numeric", month: "long", year: "numeric" })}: ${location.href}`; });
   addEventListener("resize", () => map?.resize());
   await route();
-  opening = false;
 }
 
 start().catch(() => { failed = true; say([sayNote("The page could not start: the data did not load. Please reload.")]); });

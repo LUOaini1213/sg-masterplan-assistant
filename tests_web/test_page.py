@@ -267,6 +267,22 @@ def test_going_back(page, site):
     page.wait_for_function("t => document.querySelector('#answer .big')?.innerText === t", arg=first)
 
 
+def test_going_back_before_the_first_map_is_drawn(page, site):
+    held = []
+    page.route("**/map-worker.js", lambda r: held.append(r))  # a slow device: the answer is there, the map is not
+    page.goto(site)
+    page.wait_for_selector("#answer .big")
+    first = page.inner_text("#answer .big")
+    page.click("#examples button >> nth=1")
+    page.wait_for_function("t => document.querySelector('#answer .big')?.innerText !== t", arg=first)
+    page.go_back()
+    page.wait_for_function("t => document.querySelector('#answer .big')?.innerText === t", arg=first, timeout=8000)
+    assert held
+    for h in held:
+        h.continue_()
+    page.wait_for_function("document.querySelector('#legend').innerText.includes('Homes')")
+
+
 def test_a_question_with_two_places_keeps_both(page, site):
     ask(page, site, "How much residential land in Bishan is within 800 m of Marymount MRT?")
     assert "only the part in Bishan" in page.inner_text("#reading summary")
@@ -348,7 +364,9 @@ def test_a_brief_prints_on_one_page(page, site, area):
     page.goto(f"{site}#brief={quote(area)}")
     page.wait_for_selector("#brief h2")
     margin = {k: "0.4in" for k in ("top", "right", "bottom", "left")}
-    assert len(re.findall(rb"/Type\s*/Page\b", page.pdf(format="A4", margin=margin))) == 1
+    for font in ("", "Verdana, 'DejaVu Sans'"):  # the second is about the widest that a system falls back to
+        page.evaluate("f => { document.body.style.fontFamily = f; }", font)
+        assert len(re.findall(rb"/Type\s*/Page\b", page.pdf(format="A4", margin=margin))) == 1, font
 
 
 def test_a_start_that_failed_answers_every_try(page, site):
